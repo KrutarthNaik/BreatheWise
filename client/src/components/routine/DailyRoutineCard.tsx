@@ -40,12 +40,12 @@ export const DailyRoutineCard: React.FC<DailyRoutineCardProps> = ({
           </span>
         </div>
 
-        {/* Safest outdoor window callout */}
+        {/* Lowest forecast PM2.5 window callout */}
         {slot.saferTimeWindow && (
           <div className="flex items-center gap-2 p-2.5 rounded-xl bg-teal-50 border border-teal-200/70 text-xs text-teal-900">
             <Clock className="w-4 h-4 text-teal-600 shrink-0" />
             <span>
-              <strong>Forecast safest window today:</strong> {slot.saferTimeWindow}
+              <strong>Lowest forecast PM2.5 window:</strong> {slot.saferTimeWindow}
             </span>
           </div>
         )}
@@ -103,7 +103,7 @@ export const DailyRoutineCard: React.FC<DailyRoutineCardProps> = ({
             Action Checklist for {slot.slotName}
           </h4>
           <div className="space-y-2">
-            {slot.actionChecklist.map((action, idx) => {
+            {(slot.actionChecklist ?? []).map((action, idx) => {
               const itemKey = `${slot.slotName}-${idx}`;
               const isDone = !!completedItems[itemKey];
               return (

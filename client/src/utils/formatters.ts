@@ -1,9 +1,10 @@
 export function formatTimeAgo(dateStr: string): string {
+  if (!dateStr || typeof dateStr !== 'string') return 'Recently';
   try {
     const date = new Date(dateStr);
-    const now = new Date();
-    const diffMin = Math.round((now.getTime() - date.getTime()) / 60000);
-    if (diffMin < 1) return 'Just now';
+    if (Number.isNaN(date.getTime())) return 'Recently';
+    const diffMin = Math.round((Date.now() - date.getTime()) / 60000);
+    if (!Number.isFinite(diffMin) || diffMin < 1) return 'Just now';
     if (diffMin < 60) return `${diffMin}m ago`;
     return `${Math.round(diffMin / 60)}h ago`;
   } catch {
@@ -12,6 +13,7 @@ export function formatTimeAgo(dateStr: string): string {
 }
 
 export function formatAQILabel(category: string): string {
+  if (!category || typeof category !== 'string') return 'Unknown';
   switch (category.toLowerCase()) {
     case 'good': return 'Satisfactory';
     case 'moderate': return 'Moderate';

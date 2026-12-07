@@ -11,13 +11,16 @@ interface AQIGaugeCardProps {
 }
 
 export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({ data, onRefresh, isRefreshing = false }) => {
-  const pm25 = data.current?.pm2_5 ?? 0;
-  const pm10 = data.current?.pm10 ?? 0;
-  const band = getAQIBand(pm25);
+  const pm25 = typeof data.current?.pm2_5 === 'number' && Number.isFinite(data.current.pm2_5) ? data.current.pm2_5 : null;
+  const pm10 = typeof data.current?.pm10 === 'number' && Number.isFinite(data.current.pm10) ? data.current.pm10 : null;
+  const band = getAQIBand(pm25 ?? NaN);
 
   const no2 = data.current?.nitrogen_dioxide;
   const o3 = data.current?.ozone;
   const so2 = data.current?.sulphur_dioxide;
+
+  const latText = Number.isFinite(data.latitude) ? data.latitude.toFixed(3) : 'N/A';
+  const lonText = Number.isFinite(data.longitude) ? data.longitude.toFixed(3) : 'N/A';
 
   return (
     <Card className="relative overflow-hidden border-slate-200/90 space-y-5">
@@ -57,7 +60,7 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({ data, onRefresh, isR
             <span className="text-xs text-slate-500 font-medium">({data.stateCountry})</span>
             <span className="text-[11px] font-mono text-slate-400 flex items-center gap-1 bg-slate-100 px-2 py-0.5 rounded-md">
               <MapPin className="w-3 h-3 text-slate-400" />
-              {data.latitude.toFixed(3)}°, {data.longitude.toFixed(3)}°
+              {latText}°, {lonText}°
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -66,25 +69,31 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({ data, onRefresh, isR
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-          {/* Cache indicator badge */}
-          {data.isCached && (
+          {/* Stale or fresh cache indicator badge */}
+          {data.isStale ? (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-300">
+              <Clock className="w-3 h-3 text-amber-600" />
+              Stale Cached Data ({data.cacheAgeMinutes ?? 0}m ago)
+            </span>
+          ) : data.isCached ? (
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
               <Clock className="w-3 h-3 text-sky-500" />
               Cached ({data.cacheAgeMinutes ?? 0}m ago)
             </span>
-          )}
+          ) : null}
 
           {/* Smog Tier Badge */}
           <span
             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${band.badgeBg} ${band.badgeBorder} ${band.textColor}`}
           >
             <span className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: band.color }} />
-            {band.category} Smog Tier
+            {pm25 !== null ? `${band.category} Smog Tier` : 'Data Unavailable'}
           </span>
 
           {/* Refresh Button */}
           {onRefresh && (
             <button
+              type="button"
               onClick={onRefresh}
               disabled={isRefreshing}
               className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-sky-600 hover:border-sky-300 hover:bg-sky-50 transition-all disabled:opacity-50"
@@ -104,7 +113,7 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({ data, onRefresh, isR
             className="w-20 h-20 rounded-2xl flex flex-col items-center justify-center text-white shrink-0 shadow-md"
             style={{ backgroundColor: band.color }}
           >
-            <span className="text-2xl font-black tracking-tight">{pm25}</span>
+            <span className="text-2xl font-black tracking-tight">{pm25 !== null ? pm25 : 'N/A'}</span>
             <span className="text-[10px] font-semibold tracking-wider uppercase opacity-90">μg/m³</span>
           </div>
           <div className="space-y-1">
@@ -113,8 +122,13 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({ data, onRefresh, isR
             </span>
             <p className="text-sm font-semibold text-slate-800 leading-snug">{band.summary}</p>
             <p className="text-xs text-slate-500">
-              WHO 24-hr guideline: <strong className="text-slate-700">15 μg/m³</strong> (Current:{' '}
-              <strong className="text-slate-900">{(pm25 / 15).toFixed(1)}×</strong> guideline)
+              WHO 24-hr guideline: <strong className="text-slate-700">15 μg/m³</strong>
+              {pm25 !== null && (
+                <>
+                  {' '}
+                  (Current: <strong className="text-slate-900">{(pm25 / 15).toFixed(1)}×</strong> guideline)
+                </>
+              )}
             </p>
           </div>
         </div>
@@ -122,7 +136,7 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({ data, onRefresh, isR
         {/* Right: PM10 Coarse Particulate */}
         <div className="flex items-center gap-5 p-4 rounded-xl bg-slate-50/80 border border-slate-100">
           <div className="w-20 h-20 rounded-2xl flex flex-col items-center justify-center bg-slate-700 text-white shrink-0 shadow-md">
-            <span className="text-2xl font-black tracking-tight">{pm10}</span>
+            <span className="text-2xl font-black tracking-tight">{pm10 !== null ? pm10 : 'N/A'}</span>
             <span className="text-[10px] font-semibold tracking-wider uppercase opacity-90">μg/m³</span>
           </div>
           <div className="space-y-1">
@@ -133,8 +147,15 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({ data, onRefresh, isR
               Dust, fly-ash & vehicle brake/tire wear
             </p>
             <p className="text-xs text-slate-500">
-              WHO 24-hr guideline: <strong className="text-slate-700">45 μg/m³</strong> (Current:{' '}
-              <strong className="text-slate-900">{(pm10 / 45).toFixed(1)}×</strong> guideline)
+              WHO 24-hr guideline: <strong className="text-slate-700">45 μg/m³</strong>
+              {pm10 !== null ? (
+                <>
+                  {' '}
+                  (Current: <strong className="text-slate-900">{(pm10 / 45).toFixed(1)}×</strong> guideline)
+                </>
+              ) : (
+                ' (Current reading unavailable)'
+              )}
             </p>
           </div>
         </div>
@@ -203,7 +224,7 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({ data, onRefresh, isR
         <div className="flex items-center gap-1.5 flex-wrap">
           <Database className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           <span>
-            Provider: <strong className="text-slate-700 font-medium">Open-Meteo Air Quality API</strong> (Copernicus CAMS & NOAA GFS).
+            Provider: <strong className="text-slate-700 font-medium">{data.source}</strong>
           </span>
           <span className="inline-flex items-center gap-1 text-slate-400">
             <Layers className="w-3 h-3" />
@@ -219,7 +240,7 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({ data, onRefresh, isR
       <div className="text-[11px] bg-slate-50 border border-slate-200/70 rounded-xl p-2.5 text-slate-600 flex items-start gap-2">
         <ShieldAlert className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
         <span className="leading-relaxed">
-          <strong className="text-slate-800">Scientific Attribution Note:</strong> All values above are regional atmospheric numerical model estimates. They are <strong className="underline text-slate-800">NOT official ground-station continuous ambient air quality monitoring (CPCB / CAAQMS) measurements</strong>. Modelled European and US AQI indices follow their respective European Commission and US EPA formulas, and must not be confused with India's National AQI (NAQI).
+          <strong className="text-slate-800">Scientific Attribution Note:</strong> {data.dataSourceNotice} Modelled European and US AQI indices follow their respective European Commission and US EPA formulas, and must not be confused with India's National AQI (NAQI).
         </span>
       </div>
     </Card>

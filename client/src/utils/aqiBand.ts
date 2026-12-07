@@ -1,6 +1,21 @@
 import { AQIBandInfo } from '../types/airQuality';
 
 export function getAQIBand(pm25: number): AQIBandInfo {
+  if (typeof pm25 !== 'number' || !Number.isFinite(pm25) || pm25 < 0) {
+    return {
+      category: 'Moderate',
+      color: '#f59e0b',
+      bgLight: 'bg-amber-50',
+      textColor: 'text-amber-800',
+      badgeBg: 'bg-amber-100',
+      badgeBorder: 'border-amber-300',
+      summary: 'Live PM2.5 data is currently unavailable or invalid. Exercise general smog-season precautions.',
+      maskRecommendation: 'Sensitive groups should keep N95 masks ready for traffic corridors until live data loads.',
+      purifierRecommendation: 'Run mechanical HEPA filtration on low/auto in occupied rooms.',
+      outdoorRecommendation: 'Verify live atmospheric conditions before intense outdoor exercise.',
+    };
+  }
+
   if (pm25 <= 30) {
     return {
       category: 'Good',
@@ -9,10 +24,16 @@ export function getAQIBand(pm25: number): AQIBandInfo {
       textColor: 'text-emerald-700',
       badgeBg: 'bg-emerald-100',
       badgeBorder: 'border-emerald-300',
-      summary: 'Air quality is satisfactory. Atmospheric dispersion is good.',
-      maskRecommendation: 'No mask required for general outdoor activities.',
-      purifierRecommendation: 'Purifiers optional; regular natural ventilation permitted.',
-      outdoorRecommendation: 'Ideal conditions for outdoor sports, morning walks, and activities.',
+      summary:
+        pm25 <= 15
+          ? 'Relatively low particulate concentration (within WHO 24-hr guideline of 15 μg/m³).'
+          : 'Relatively lower particulate concentration, though still above the WHO 24-hr guideline (15 μg/m³).',
+      maskRecommendation:
+        pm25 <= 15
+          ? 'No mask generally needed outdoors; sensitive individuals may still wear one in heavy traffic.'
+          : 'Sensitive individuals should consider a mask near heavy traffic corridors.',
+      purifierRecommendation: 'Purifiers optional; natural ventilation is lower-risk during midday.',
+      outdoorRecommendation: 'Favorable window for outdoor activities, while avoiding congested roadside exhaust.',
     };
   } else if (pm25 <= 60) {
     return {
@@ -22,10 +43,10 @@ export function getAQIBand(pm25: number): AQIBandInfo {
       textColor: 'text-amber-800',
       badgeBg: 'bg-amber-100',
       badgeBorder: 'border-amber-300',
-      summary: 'Acceptable air quality. Minor breathing discomfort possible for sensitive individuals.',
-      maskRecommendation: 'Sensitive groups (asthmatics, seniors) should consider cloth or N95 masks during high-traffic commute.',
+      summary: 'Moderate particulate concentration. Minor breathing discomfort possible for sensitive individuals.',
+      maskRecommendation: 'Sensitive groups (asthmatics, seniors) should consider N95 masks during high-traffic commute.',
       purifierRecommendation: 'Keep purifiers on low/auto during night hours.',
-      outdoorRecommendation: 'Outdoor activities fine; sensitive individuals should moderate intense cardio.',
+      outdoorRecommendation: 'Light outdoor activities lower-risk; sensitive individuals should moderate intense cardio.',
     };
   } else if (pm25 <= 90) {
     return {
@@ -48,7 +69,7 @@ export function getAQIBand(pm25: number): AQIBandInfo {
       textColor: 'text-rose-800',
       badgeBg: 'bg-rose-100',
       badgeBorder: 'border-rose-300',
-      summary: 'Respiratory illness likely on prolonged exposure; significant effect on vulnerable groups.',
+      summary: 'Respiratory irritation likely on prolonged exposure; significant effect on vulnerable groups.',
       maskRecommendation: 'Well-fitted N95/FFP2 respirator mandatory for any outdoor exposure.',
       purifierRecommendation: 'Keep doors and windows sealed. Run purifiers on medium/high.',
       outdoorRecommendation: 'Cancel outdoor fitness sessions. Children and seniors should remain indoors.',
@@ -61,7 +82,7 @@ export function getAQIBand(pm25: number): AQIBandInfo {
       textColor: 'text-purple-800',
       badgeBg: 'bg-purple-100',
       badgeBorder: 'border-purple-300',
-      summary: 'Severe respiratory risk to healthy people; serious health impact on sensitive groups.',
+      summary: 'Severe respiratory risk to healthy people; serious impact on sensitive groups.',
       maskRecommendation: 'Strict N95 respirator adherence. Avoid any unsealed or loose masks.',
       purifierRecommendation: 'Continuous HEPA filtration in sealed rooms. Run kitchen exhaust during all cooking.',
       outdoorRecommendation: 'Strictly avoid all non-essential outdoor transit and outdoor recreation.',

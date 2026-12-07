@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Home, Users, Bike, Flame, ShieldCheck, Check, Save, Cigarette, Clock } from 'lucide-react';
 import { HouseholdProfile } from '../../types/profile';
-import { saveStoredProfile } from '../../services/storage';
+import { sanitizeHouseholdProfile, saveStoredProfile } from '../../services/storage';
 import { Card } from '../common/Card';
 
 interface HouseholdFormProps {
@@ -16,10 +16,16 @@ export const HouseholdForm: React.FC<HouseholdFormProps> = ({
   const [profile, setProfile] = useState<HouseholdProfile>(initialProfile);
   const [savedToast, setSavedToast] = useState(false);
 
+  useEffect(() => {
+    setProfile(initialProfile);
+  }, [initialProfile]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    saveStoredProfile(profile);
-    onProfileUpdated(profile);
+    const sanitized = sanitizeHouseholdProfile(profile);
+    setProfile(sanitized);
+    saveStoredProfile(sanitized);
+    onProfileUpdated(sanitized);
     setSavedToast(true);
     setTimeout(() => setSavedToast(false), 2500);
   };
@@ -181,7 +187,7 @@ export const HouseholdForm: React.FC<HouseholdFormProps> = ({
               >
                 <option value="early_morning">Early Morning (5–7 AM) — Highest smog risk</option>
                 <option value="morning">Morning Rush (7–9 AM) — High smog risk</option>
-                <option value="midday">Midday (11 AM–1 PM) — Safest window</option>
+                <option value="midday">Midday (11 AM–1 PM) — Lowest smog window</option>
                 <option value="evening">Evening (5–8 PM) — High smog risk</option>
                 <option value="night">Night (8 PM–midnight) — Moderate risk</option>
                 <option value="flexible">Flexible / Varies</option>
@@ -197,8 +203,14 @@ export const HouseholdForm: React.FC<HouseholdFormProps> = ({
                 min="0"
                 max="120"
                 step="5"
-                value={profile.commuteDurationMinutes}
-                onChange={(e) => setProfile({ ...profile, commuteDurationMinutes: parseInt(e.target.value) })}
+                value={Number.isFinite(profile.commuteDurationMinutes) ? profile.commuteDurationMinutes : 45}
+                onChange={(e) => {
+                  const parsed = Number.parseInt(e.target.value, 10);
+                  setProfile({
+                    ...profile,
+                    commuteDurationMinutes: Number.isFinite(parsed) ? Math.min(120, Math.max(0, parsed)) : 0,
+                  });
+                }}
                 className="w-full accent-sky-600"
               />
             </div>
@@ -285,17 +297,23 @@ export const HouseholdForm: React.FC<HouseholdFormProps> = ({
                   step="10"
                   placeholder="e.g. 200"
                   value={profile.roomSizeSqft ?? ''}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const rawVal = e.target.value;
+                    if (!rawVal) {
+                      setProfile({ ...profile, roomSizeSqft: undefined });
+                      return;
+                    }
+                    const parsed = Number.parseInt(rawVal, 10);
                     setProfile({
                       ...profile,
-                      roomSizeSqft: e.target.value ? parseInt(e.target.value) : undefined,
-                    })
-                  }
+                      roomSizeSqft: Number.isFinite(parsed) && parsed > 0 ? Math.min(10000, parsed) : undefined,
+                    });
+                  }}
                   className="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
                 />
                 <span className="text-xs text-slate-500 shrink-0">sq ft</span>
               </div>
-              {profile.roomSizeSqft && (
+              {typeof profile.roomSizeSqft === 'number' && profile.roomSizeSqft >= 50 && (
                 <p className="text-[11px] text-teal-700 mt-1">
                   Recommended CADR: ≥{Math.ceil(profile.roomSizeSqft * 1.55)} CFM (Source: AHAM AC-1 standard)
                 </p>
@@ -389,15 +407,27 @@ export const HouseholdForm: React.FC<HouseholdFormProps> = ({
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => setProfile({ ...profile, purifierCount: Math.max(1, profile.purifierCount - 1) })}
+                        onClick={() =>
+                          setProfile({
+                            ...profile,
+                            purifierCount: Math.max(1, (Number.isFinite(profile.purifierCount) ? profile.purifierCount : 1) - 1),
+                          })
+                        }
                         className="w-6 h-6 rounded bg-slate-200 text-slate-700 font-bold hover:bg-slate-300"
                       >
                         -
                       </button>
-                      <span className="font-bold text-slate-900 w-4 text-center">{profile.purifierCount}</span>
+                      <span className="font-bold text-slate-900 w-4 text-center">
+                        {Number.isFinite(profile.purifierCount) ? Math.max(1, profile.purifierCount) : 1}
+                      </span>
                       <button
                         type="button"
-                        onClick={() => setProfile({ ...profile, purifierCount: profile.purifierCount + 1 })}
+                        onClick={() =>
+                          setProfile({
+                            ...profile,
+                            purifierCount: Math.min(20, (Number.isFinite(profile.purifierCount) ? profile.purifierCount : 1) + 1),
+                          })
+                        }
                         className="w-6 h-6 rounded bg-slate-200 text-slate-700 font-bold hover:bg-slate-300"
                       >
                         +

@@ -7,7 +7,7 @@ export const DisclaimerBanner: React.FC = () => {
   if (dismissed) return null;
 
   return (
-    <aside aria-label="Scientific and Medical Disclaimer" className="bg-sky-50/90 border-b border-sky-100 py-2.5 px-4 text-xs text-sky-900 backdrop-blur-sm sticky top-0 z-40">
+    <aside aria-label="Scientific and Medical Disclaimer" className="bg-sky-50/95 border-b border-sky-100 py-2.5 px-4 text-xs text-sky-900 backdrop-blur-sm">
       <div className="max-w-7xl mx-auto flex items-start sm:items-center justify-between gap-3">
         <div className="flex items-start sm:items-center gap-2">
           <Info className="w-4 h-4 text-sky-600 shrink-0 mt-0.5 sm:mt-0" />

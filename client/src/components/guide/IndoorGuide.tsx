@@ -18,6 +18,7 @@ import { Card } from '../common/Card';
 import { HouseholdProfile } from '../../types/profile';
 import { AirQualityData } from '../../types/airQuality';
 import { getGuideAcknowledged, toggleGuideAcknowledged } from '../../services/storage';
+import { getForecastLowerExposureWindow } from '../../services/api';
 
 interface IndoorGuideProps {
   profile?: HouseholdProfile;
@@ -40,35 +41,14 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality })
     setAcknowledged(updated);
   };
 
-  const pm25 = airQuality?.current?.pm2_5;
-  const hourlyPm25: number[] = airQuality?.hourly?.pm2_5 ?? [];
-  const hourlyTimes: string[] = airQuality?.hourly?.time ?? [];
+  const pm25 = typeof airQuality?.current?.pm2_5 === 'number' && Number.isFinite(airQuality.current.pm2_5)
+    ? airQuality.current.pm2_5
+    : undefined;
   const hasKidsOrElderly = profile ? profile.hasChildren || profile.hasElderly || profile.hasAsthmaOrRespiratory : false;
 
-  // Forecast-derived safest ventilation window
-  let ventilationWindow = '1:00 PM – 2:30 PM (typical midday inversion lift)';
-  if (hourlyPm25.length >= 24 && hourlyTimes.length >= 24) {
-    let minVal = Infinity;
-    let minIdx = -1;
-    for (let i = 0; i < Math.min(24, hourlyPm25.length); i++) {
-      const v = hourlyPm25[i];
-      if (typeof v === 'number' && v < minVal) {
-        minVal = v;
-        minIdx = i;
-      }
-    }
-    if (minIdx >= 0 && minVal < (pm25 ?? 999)) {
-      const rawTime = hourlyTimes[minIdx];
-      const dt = new Date(rawTime);
-      const hour = dt.getHours();
-      const fmtHour = (h: number) => {
-        const suffix = h >= 12 ? 'PM' : 'AM';
-        const h12 = h % 12 || 12;
-        return `${h12}:00 ${suffix}`;
-      };
-      ventilationWindow = `${fmtHour(hour)}–${fmtHour(hour + 1)} (forecast PM2.5 ≈ ${minVal.toFixed(0)} μg/m³)`;
-    }
-  }
+  // Forecast-derived lower-exposure ventilation window
+  const ventilationWindow =
+    getForecastLowerExposureWindow(airQuality) || '1:00 PM – 2:30 PM (typical midday inversion lift)';
 
   // CADR hint
   const cadrHint = profile?.roomSizeSqft
@@ -197,7 +177,7 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality })
       id: 'hepa-sizing',
       urgency: 'high',
       icon: <ShieldCheck className="w-4 h-4 text-sky-600" />,
-      title: '5. HEPA Air Purifier Sizing &amp; Placement',
+      title: '5. HEPA Air Purifier Sizing & Placement',
       content: (
         <div className="space-y-3 text-xs text-slate-600">
           <p className="leading-relaxed">
@@ -352,7 +332,7 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality })
               <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                 <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
                   {card.icon}
-                  <h3 dangerouslySetInnerHTML={{ __html: card.title }} />
+                  <h3>{card.title}</h3>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${urgencyBadgeBg[card.urgency]}`}>

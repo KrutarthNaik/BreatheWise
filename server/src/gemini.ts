@@ -1,12 +1,51 @@
 import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
+import path from 'node:path';
 
 dotenv.config();
+if (!process.env.GEMINI_API_KEY) {
+  dotenv.config({ path: path.resolve(__dirname, '../.env') });
+}
+if (!process.env.GEMINI_API_KEY) {
+  dotenv.config({ path: path.resolve(process.cwd(), 'server/.env') });
+}
 
-export const apiKey = process.env.GEMINI_API_KEY?.trim() || '';
+const PLACEHOLDER_API_KEYS = new Set([
+  'your_gemini_api_key_here',
+  'your_api_key_here',
+  'your-api-key',
+  'placeholder',
+  'changeme',
+  '<your-api-key>',
+]);
+
+export function isConfiguredApiKey(raw?: string): boolean {
+  if (typeof raw !== 'string') return false;
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  return !PLACEHOLDER_API_KEYS.has(trimmed.toLowerCase());
+}
+
+export function parseGeminiJson(rawText: string): Record<string, any> {
+  const trimmed = rawText.trim();
+  const withoutFence = trimmed
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  const parsed: unknown = JSON.parse(withoutFence);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Gemini response was not a JSON object');
+  }
+  return parsed as Record<string, any>;
+}
+
+export const apiKey = isConfiguredApiKey(process.env.GEMINI_API_KEY)
+  ? process.env.GEMINI_API_KEY!.trim()
+  : '';
 export const geminiModelName = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
 
 export const genAI = apiKey ? new GoogleGenAI({ apiKey }) : null;
+export const isGeminiConfigured = Boolean(genAI);
 
 export const BREATHEWISE_ASSISTANT_SYSTEM_INSTRUCTION = `
 You are BreatheWise, a practical, evidence-based clean-air and pollution-awareness assistant for families and communities navigating severe winter smog and urban air pollution.

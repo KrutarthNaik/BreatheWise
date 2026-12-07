@@ -28,6 +28,7 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<GeocodingResult[]>([]);
   const [loading, setLoading] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [geoLoading, setGeoLoading] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
@@ -37,20 +38,44 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
   useEffect(() => {
     if (query.trim().length < 2) {
       setResults([]);
+      setSearchError(null);
       setHasSearched(false);
+      setLoading(false);
       return;
     }
 
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
       setLoading(true);
-      const res = await searchLocations(query);
-      setResults(res);
-      setLoading(false);
-      setHasSearched(true);
-      setIsOpen(true);
+      setSearchError(null);
+      try {
+        const res = await searchLocations(query, {
+          signal: controller.signal,
+          throwOnError: true,
+        });
+        if (!controller.signal.aborted) {
+          setResults(res);
+          setHasSearched(true);
+          setIsOpen(true);
+        }
+      } catch (err: any) {
+        if (!controller.signal.aborted) {
+          setResults([]);
+          setSearchError(err?.message || 'Unable to search locations right now.');
+          setHasSearched(true);
+          setIsOpen(true);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
     }, 350);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [query]);
 
   // Click outside listener
@@ -78,6 +103,8 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
     }
   };
 
+  const safeCurrentCity = (currentCity || '').toLowerCase();
+
   return (
     <div className="w-full space-y-3" ref={dropdownRef}>
       {/* Search Input Row with Geolocation button */}
@@ -90,16 +117,18 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onFocus={() => query.trim().length >= 2 && setIsOpen(true)}
-              placeholder={`Search city or district (current: ${currentCity})...`}
+              placeholder={`Search city or district (current: ${currentCity || 'Delhi'})...`}
               className="w-full pl-10 pr-10 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 shadow-sm transition-all"
             />
             {loading ? (
               <Loader2 className="w-4 h-4 text-sky-500 animate-spin absolute right-3.5" />
             ) : query.length > 0 ? (
               <button
+                type="button"
                 onClick={() => {
                   setQuery('');
                   setResults([]);
+                  setSearchError(null);
                   setIsOpen(false);
                 }}
                 className="absolute right-3 p-0.5 text-slate-400 hover:text-slate-600 rounded-full"
@@ -112,9 +141,15 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
           {/* Dropdown Results */}
           {isOpen && (
             <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden divide-y divide-slate-100 max-h-64 overflow-y-auto">
-              {results.length > 0 ? (
+              {searchError ? (
+                <div className="p-4 text-center text-xs text-rose-700 space-y-1 bg-rose-50/70">
+                  <p className="font-semibold">Location search failed</p>
+                  <p className="text-[11px] text-rose-600">{searchError}</p>
+                </div>
+              ) : results.length > 0 ? (
                 results.map((res) => (
                   <button
+                    type="button"
                     key={res.id}
                     onClick={() => {
                       onSelectLocation(
@@ -179,6 +214,7 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
             <span>{geoError}</span>
           </div>
           <button
+            type="button"
             onClick={() => setGeoError(null)}
             className="text-amber-500 hover:text-amber-800 p-0.5 rounded"
           >
@@ -192,10 +228,11 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
         <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">Quick Presets:</span>
         {POPULAR_CITIES.map((city) => (
           <button
+            type="button"
             key={city.name}
             onClick={() => onSelectLocation(city.lat, city.lon, city.name, city.region)}
             className={`text-xs px-2.5 py-1 rounded-lg border transition-all ${
-              !isDemoActive && currentCity.toLowerCase().includes(city.name.toLowerCase())
+              !isDemoActive && safeCurrentCity.includes(city.name.toLowerCase())
                 ? 'bg-sky-100/70 border-sky-300 text-sky-900 font-bold'
                 : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
             }`}

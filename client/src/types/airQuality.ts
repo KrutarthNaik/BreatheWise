@@ -11,7 +11,7 @@ export interface GeocodingResult {
 export interface AirQualityCurrent {
   time: string;
   pm2_5: number;
-  pm10: number;
+  pm10: number | null;
   nitrogen_dioxide?: number | null;
   ozone?: number | null;
   sulphur_dioxide?: number | null;
@@ -22,8 +22,8 @@ export interface AirQualityCurrent {
 
 export interface AirQualityHourly {
   time: string[];
-  pm2_5: number[];
-  pm10: number[];
+  pm2_5: (number | null)[];
+  pm10: (number | null)[];
   nitrogen_dioxide?: (number | null)[];
   ozone?: (number | null)[];
   sulphur_dioxide?: (number | null)[];
@@ -44,6 +44,7 @@ export interface AirQualityData {
   retrievalTimestamp: string;
   isCached: boolean;
   cacheAgeMinutes?: number;
+  isStale?: boolean;
   isFallback: boolean;
 }
 

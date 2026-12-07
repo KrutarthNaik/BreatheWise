@@ -9,7 +9,7 @@ interface QuickRecommendationsProps {
 }
 
 export const QuickRecommendations: React.FC<QuickRecommendationsProps> = ({ data }) => {
-  const pm25 = data.current?.pm2_5 ?? 75;
+  const pm25 = typeof data.current?.pm2_5 === 'number' && Number.isFinite(data.current.pm2_5) ? data.current.pm2_5 : NaN;
   const band = getAQIBand(pm25);
 
   const cards = [

@@ -111,7 +111,7 @@ export const ImpactTracker: React.FC<ImpactTrackerProps> = ({ logs, onLogsUpdate
                 </span>
               </div>
             )}
-            {log.isCompleted && log.completedAt && (
+            {log.isCompleted && log.completedAt && !Number.isNaN(new Date(log.completedAt).getTime()) && (
               <p className="text-[10px] text-emerald-700 mt-1">
                 ✓ Completed at {new Date(log.completedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
               </p>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { DisclaimerBanner } from './components/common/DisclaimerBanner';
 import { Header } from './components/common/Header';
 import { SearchLocation } from './components/dashboard/SearchLocation';
@@ -10,17 +10,25 @@ import { DailyRoutineCard } from './components/routine/DailyRoutineCard';
 import { IndoorGuide } from './components/guide/IndoorGuide';
 import { ImpactTracker } from './components/impact/ImpactTracker';
 import { ChatDrawer } from './components/assistant/ChatDrawer';
-import { fetchAirQuality, getFallbackAirQuality } from './services/openMeteo';
-import { getStoredProfile, getStoredImpactLogs } from './services/storage';
+import {
+  fetchAirQuality,
+  getFallbackAirQuality,
+  getStaleCachedAirQuality,
+} from './services/openMeteo';
+import {
+  getStoredProfile,
+  getStoredImpactLogs,
+  saveStoredProfile,
+} from './services/storage';
 import { generateLocalGroundedRoutine, fetchPersonalizedRoutine } from './services/api';
 import { AirQualityData } from './types/airQuality';
 import { HouseholdProfile } from './types/profile';
 import { DailyPersonalizedRoutine } from './types/routine';
 import { ImpactActionLog } from './types/impact';
-import { Loader2, Sparkles, AlertTriangle, RefreshCw, FileText } from 'lucide-react';
+import { Loader2, Sparkles, AlertTriangle, RefreshCw, FileText, WifiOff } from 'lucide-react';
 
 export const App: React.FC = () => {
-  const [profile, setProfile] = useState<HouseholdProfile>(getStoredProfile());
+  const [profile, setProfile] = useState<HouseholdProfile>(() => getStoredProfile());
   const [airQuality, setAirQuality] = useState<AirQualityData>(() =>
     getFallbackAirQuality(profile.cityName, profile.latitude, profile.longitude)
   );
@@ -30,14 +38,33 @@ export const App: React.FC = () => {
   const [impactLogs, setImpactLogs] = useState<ImpactActionLog[]>(() => getStoredImpactLogs());
   const [activeTab, setActiveTab] = useState<string>('dashboard');
   const [isAssistantOpen, setIsAssistantOpen] = useState<boolean>(false);
-  const [loadingAQ, setLoadingAQ] = useState<boolean>(false);
+  const [loadingAQ, setLoadingAQ] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [isRefreshingRoutine, setIsRefreshingRoutine] = useState<boolean>(false);
+  const [isOffline, setIsOffline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
+
+  const latestRequestId = useRef(0);
+  const airQualityRef = useRef<AirQualityData>(airQuality);
+  airQualityRef.current = airQuality;
+
+  useEffect(() => {
+    const handleOnline = () => setIsOffline(false);
+    const handleOffline = () => setIsOffline(true);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   // Initial air quality load
   useEffect(() => {
-    loadAQData(profile.latitude, profile.longitude, profile.cityName);
+    loadAQData(profile.latitude, profile.longitude, profile.cityName, undefined, undefined, profile);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const loadAQData = async (
@@ -45,30 +72,66 @@ export const App: React.FC = () => {
     lon: number,
     cityName: string,
     stateCountry?: string,
-    options?: { forceRefresh?: boolean }
+    options?: { forceRefresh?: boolean },
+    targetProfile: HouseholdProfile = profile
   ) => {
-    setLoadingAQ(!airQuality);
+    const requestId = ++latestRequestId.current;
     setIsRefreshing(true);
     setApiError(null);
 
     try {
       const data = await fetchAirQuality(lat, lon, cityName, stateCountry, options);
+      if (requestId !== latestRequestId.current) return;
       setAirQuality(data);
-      // Synchronize daily routine with updated environmental air data
-      setRoutine(generateLocalGroundedRoutine(profile, data));
+      setRoutine(generateLocalGroundedRoutine(targetProfile, data));
     } catch (e: any) {
+      if (requestId !== latestRequestId.current) return;
       console.warn('Open-Meteo Air Quality fetch failed:', e);
-      setApiError(e?.message || 'Unable to connect to Open-Meteo Air Quality servers.');
+      const staleCached = getStaleCachedAirQuality(lat, lon);
+      const currentAq = airQualityRef.current;
+      const matchesCurrentLocation =
+        !currentAq.isFallback &&
+        Math.abs(currentAq.latitude - lat) < 0.005 &&
+        Math.abs(currentAq.longitude - lon) < 0.005;
+
+      if (staleCached) {
+        const staleData: AirQualityData = {
+          ...staleCached,
+          city: cityName || staleCached.city,
+          stateCountry: stateCountry || staleCached.stateCountry,
+        };
+        setAirQuality(staleData);
+        setRoutine(generateLocalGroundedRoutine(targetProfile, staleData));
+        setApiError(
+          `${e?.message || 'Unable to connect to Open-Meteo Air Quality servers.'} Showing stale cached data from ${staleData.retrievalTimestamp}.`
+        );
+      } else if (matchesCurrentLocation) {
+        const markedStale: AirQualityData = { ...currentAq, isStale: true };
+        setAirQuality(markedStale);
+        setRoutine(generateLocalGroundedRoutine(targetProfile, markedStale));
+        setApiError(
+          `${e?.message || 'Unable to connect to Open-Meteo Air Quality servers.'} Retaining previously retrieved data.`
+        );
+      } else {
+        const fallback = getFallbackAirQuality(cityName, lat, lon, stateCountry);
+        setAirQuality(fallback);
+        setRoutine(generateLocalGroundedRoutine(targetProfile, fallback));
+        setApiError(e?.message || 'Unable to connect to Open-Meteo Air Quality servers.');
+      }
     } finally {
-      setLoadingAQ(false);
-      setIsRefreshing(false);
+      if (requestId === latestRequestId.current) {
+        setLoadingAQ(false);
+        setIsRefreshing(false);
+      }
     }
   };
 
   const handleLocationSelect = (lat: number, lon: number, cityName: string, stateCountry?: string) => {
     const updatedProfile = { ...profile, cityName, latitude: lat, longitude: lon };
     setProfile(updatedProfile);
-    loadAQData(lat, lon, cityName, stateCountry);
+    saveStoredProfile(updatedProfile);
+    setLoadingAQ(true);
+    loadAQData(lat, lon, cityName, stateCountry, undefined, updatedProfile);
   };
 
   const handleProfileUpdated = (updated: HouseholdProfile) => {
@@ -77,14 +140,17 @@ export const App: React.FC = () => {
   };
 
   const handleRefreshLive = () => {
-    loadAQData(profile.latitude, profile.longitude, profile.cityName, undefined, { forceRefresh: true });
+    loadAQData(profile.latitude, profile.longitude, profile.cityName, undefined, { forceRefresh: true }, profile);
   };
 
   const handleLoadDemoFallback = () => {
+    latestRequestId.current += 1;
     const fallback = getFallbackAirQuality(profile.cityName, profile.latitude, profile.longitude);
     setAirQuality(fallback);
     setRoutine(generateLocalGroundedRoutine(profile, fallback));
     setApiError(null);
+    setLoadingAQ(false);
+    setIsRefreshing(false);
   };
 
   const handleRefreshRoutine = async () => {
@@ -101,19 +167,28 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col selection:bg-teal-100 selection:text-teal-900">
-      {/* Top Scientific & Medical Disclaimer */}
-      <DisclaimerBanner />
-
-      {/* Main App Navigation Header */}
-      <Header
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        cityName={profile.cityName}
-        onOpenAssistant={() => setIsAssistantOpen(true)}
-      />
+      {/* Unified Sticky Top Shell (prevents header gap when banner is dismissed) */}
+      <div className="sticky top-0 z-40">
+        <DisclaimerBanner />
+        <Header
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          cityName={profile.cityName}
+          onOpenAssistant={() => setIsAssistantOpen(true)}
+        />
+      </div>
 
       {/* Primary Workspace Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        {isOffline && (
+          <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex items-center gap-2.5 shadow-sm">
+            <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>
+              <strong>You appear to be offline.</strong> Live Open-Meteo updates and server AI queries are unavailable until network connectivity returns.
+            </span>
+          </div>
+        )}
+
         {/* TAB 1: DASHBOARD */}
         {activeTab === 'dashboard' && (
           <div className="space-y-6 animate-fadeIn">
