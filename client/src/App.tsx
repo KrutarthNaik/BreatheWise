@@ -10,6 +10,7 @@ import { DailyRoutineCard } from './components/routine/DailyRoutineCard';
 import { IndoorGuide } from './components/guide/IndoorGuide';
 import { ImpactTracker } from './components/impact/ImpactTracker';
 import { ChatDrawer } from './components/assistant/ChatDrawer';
+import { NotificationPanel } from './components/alerts/NotificationPanel';
 import {
   fetchAirQuality,
   getFallbackAirQuality,
@@ -17,10 +18,28 @@ import {
   getPersistedAirQuality,
 } from './services/openMeteo';
 import {
+  getStoredAlertCooldowns,
+  getStoredAlertPreferences,
+  getStoredAlerts,
+  getStoredAQIStandard,
   getStoredProfile,
   getStoredImpactLogs,
+  saveStoredAlertCooldowns,
+  saveStoredAlertPreferences,
+  saveStoredAlerts,
   saveStoredProfile,
 } from './services/storage';
+import {
+  BrowserNotificationPermission,
+  clearAllAlerts,
+  deliverBrowserNotifications,
+  dismissAlert,
+  evaluatePollutionAlerts,
+  getBrowserNotificationPermission,
+  markAlertRead,
+  markAllAlertsRead,
+  requestBrowserNotificationPermission,
+} from './services/alerts';
 import { generateLocalGroundedRoutine, fetchPersonalizedRoutine } from './services/api';
 import {
   applyServiceWorkerUpdate,
@@ -28,7 +47,8 @@ import {
   PwaState,
   subscribePwaState,
 } from './services/pwa';
-import { AirQualityData } from './types/airQuality';
+import { AirQualityData, AQIStandardId } from './types/airQuality';
+import { AlertPreferences, PollutionAlert } from './types/alerts';
 import { HouseholdProfile } from './types/profile';
 import { DailyPersonalizedRoutine } from './types/routine';
 import { ImpactActionLog } from './types/impact';
@@ -49,6 +69,13 @@ export const App: React.FC = () => {
   const [impactLogs, setImpactLogs] = useState<ImpactActionLog[]>(() => getStoredImpactLogs());
   const [activeTab, setActiveTab] = useState<string>('dashboard');
   const [isAssistantOpen, setIsAssistantOpen] = useState<boolean>(false);
+  const [isAlertsOpen, setIsAlertsOpen] = useState<boolean>(false);
+  const [aqiStandard, setAqiStandard] = useState<AQIStandardId>(() => getStoredAQIStandard());
+  const [alertPreferences, setAlertPreferences] = useState<AlertPreferences>(() => getStoredAlertPreferences());
+  const [alerts, setAlerts] = useState<PollutionAlert[]>(() => getStoredAlerts());
+  const [browserPermission, setBrowserPermission] = useState<BrowserNotificationPermission>(() =>
+    getBrowserNotificationPermission()
+  );
   const [loadingAQ, setLoadingAQ] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -69,10 +96,33 @@ export const App: React.FC = () => {
   const wasOfflineRef = useRef<boolean>(isOffline);
   const userSelectedDemoRef = useRef<boolean>(false);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const alertsRef = useRef<PollutionAlert[]>(alerts);
+  alertsRef.current = alerts;
+  const cooldownsRef = useRef<Record<string, number>>(getStoredAlertCooldowns());
 
   useEffect(() => {
     return subscribePwaState(setPwaState);
   }, []);
+
+  // Evaluate deterministic pollution alerts whenever fresh AQ data, profile, standard, or preferences change
+  useEffect(() => {
+    if (loadingAQ) return;
+    const result = evaluatePollutionAlerts({
+      airQuality,
+      profile,
+      aqiStandard,
+      preferences: alertPreferences,
+      existingAlerts: alertsRef.current,
+      cooldowns: cooldownsRef.current,
+    });
+    cooldownsRef.current = result.updatedCooldowns;
+    saveStoredAlertCooldowns(result.updatedCooldowns);
+    if (result.newAlerts.length > 0) {
+      setAlerts(result.alerts);
+      saveStoredAlerts(result.alerts);
+      deliverBrowserNotifications(result.browserCandidates, alertPreferences);
+    }
+  }, [loadingAQ, airQuality, profile, aqiStandard, alertPreferences]);
 
   // Periodic cache-age & expiry tick (every 60s) so stale status updates live without reload
   useEffect(() => {
@@ -277,6 +327,46 @@ export const App: React.FC = () => {
     }
   };
 
+  const handleMarkAlertRead = (id: string) => {
+    const updated = markAlertRead(alerts, id);
+    setAlerts(updated);
+    saveStoredAlerts(updated);
+  };
+
+  const handleMarkAllAlertsRead = () => {
+    const updated = markAllAlertsRead(alerts);
+    setAlerts(updated);
+    saveStoredAlerts(updated);
+  };
+
+  const handleDismissAlert = (id: string) => {
+    const updated = dismissAlert(alerts, id);
+    setAlerts(updated);
+    saveStoredAlerts(updated);
+  };
+
+  const handleClearAllAlerts = () => {
+    const updated = clearAllAlerts();
+    setAlerts(updated);
+    saveStoredAlerts(updated);
+  };
+
+  const handleUpdateAlertPreferences = (updated: AlertPreferences) => {
+    setAlertPreferences(updated);
+    saveStoredAlertPreferences(updated);
+  };
+
+  const handleRequestBrowserPermission = async () => {
+    const permission = await requestBrowserNotificationPermission();
+    setBrowserPermission(permission);
+    if (permission === 'granted') {
+      handleUpdateAlertPreferences({ ...alertPreferences, browserNotificationsEnabled: true });
+    } else if (permission === 'denied') {
+      handleUpdateAlertPreferences({ ...alertPreferences, browserNotificationsEnabled: false });
+    }
+  };
+
+  const unreadAlertCount = alerts.filter((a) => !a.isRead).length;
   const lastSuccessful = getLastSuccessfulAirQuality();
   const lastUpdatedLabel = !airQuality.isFallback
     ? airQuality.retrievalTimestamp
@@ -298,6 +388,8 @@ export const App: React.FC = () => {
           onInstallApp={() => void promptPwaInstall()}
           updateAvailable={pwaState.updateAvailable}
           onApplyUpdate={applyServiceWorkerUpdate}
+          unreadAlertCount={unreadAlertCount}
+          onOpenAlerts={() => setIsAlertsOpen(true)}
         />
       </div>
 
@@ -385,6 +477,8 @@ export const App: React.FC = () => {
                   onRefresh={handleRefreshLive}
                   isRefreshing={isRefreshing}
                   isOffline={isOffline}
+                  aqiStandard={aqiStandard}
+                  onAqiStandardChange={setAqiStandard}
                 />
 
                 {/* Quick Immediate Action Cards */}
@@ -435,6 +529,21 @@ export const App: React.FC = () => {
           </div>
         )}
       </main>
+
+      {/* In-App Pollution Alerts & Preferences Drawer */}
+      <NotificationPanel
+        isOpen={isAlertsOpen}
+        onClose={() => setIsAlertsOpen(false)}
+        alerts={alerts}
+        preferences={alertPreferences}
+        browserPermission={browserPermission}
+        onMarkRead={handleMarkAlertRead}
+        onMarkAllRead={handleMarkAllAlertsRead}
+        onDismissAlert={handleDismissAlert}
+        onClearAll={handleClearAllAlerts}
+        onUpdatePreferences={handleUpdateAlertPreferences}
+        onRequestBrowserPermission={() => void handleRequestBrowserPermission()}
+      />
 
       {/* Floating Gemini Chat Drawer */}
       <ChatDrawer

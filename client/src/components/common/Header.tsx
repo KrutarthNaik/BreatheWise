@@ -11,6 +11,7 @@ import {
   WifiOff,
   Download,
   RefreshCw,
+  Bell,
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -24,6 +25,8 @@ interface HeaderProps {
   onInstallApp?: () => void;
   updateAvailable?: boolean;
   onApplyUpdate?: () => void;
+  unreadAlertCount?: number;
+  onOpenAlerts?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -37,6 +40,8 @@ export const Header: React.FC<HeaderProps> = ({
   onInstallApp,
   updateAvailable = false,
   onApplyUpdate,
+  unreadAlertCount = 0,
+  onOpenAlerts,
 }) => {
   const tabs = [
     { id: 'dashboard', label: 'Dashboard', icon: Wind },
@@ -147,6 +152,23 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 <Download className="w-3.5 h-3.5 text-sky-600" />
                 <span className="hidden xl:inline">Install App</span>
+              </button>
+            )}
+
+            {onOpenAlerts && (
+              <button
+                type="button"
+                onClick={onOpenAlerts}
+                className="relative p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-sky-700 hover:border-sky-300 hover:bg-sky-50 transition-all shadow-sm"
+                aria-label={unreadAlertCount > 0 ? `Open pollution alerts (${unreadAlertCount} unread)` : 'Open pollution alerts'}
+                title="Pollution alerts & preferences"
+              >
+                <Bell className="w-4 h-4" />
+                {unreadAlertCount > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
+                    {unreadAlertCount > 9 ? '9+' : unreadAlertCount}
+                  </span>
+                )}
               </button>
             )}
 

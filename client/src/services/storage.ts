@@ -1,12 +1,24 @@
 import { DEFAULT_HOUSEHOLD_PROFILE, HouseholdProfile } from '../types/profile';
 import { ImpactActionLog, ImpactCategory, ImpactSummary } from '../types/impact';
 import { AQIStandardId } from '../types/airQuality';
+import {
+  AlertCategory,
+  AlertPreferences,
+  AlertSeverity,
+  DEFAULT_ALERT_PREFERENCES,
+  PollutionAlert,
+} from '../types/alerts';
 
 const PROFILE_KEY = 'breathewise_household_profile';
 const IMPACT_LOGS_KEY = 'breathewise_impact_logs';
 const IMPACT_COMPLETED_KEY = 'breathewise_impact_completed';
 const GUIDE_ACKNOWLEDGED_KEY = 'bw_guide_acknowledged';
 const AQI_STANDARD_KEY = 'bw_aqi_standard';
+const ALERT_PREFS_KEY = 'bw_alert_preferences_v1';
+const RECENT_ALERTS_KEY = 'bw_recent_alerts_v1';
+const ALERT_COOLDOWNS_KEY = 'bw_alert_cooldowns_v1';
+const MAX_STORED_ALERTS = 30;
+const COOLDOWN_RETENTION_MS = 48 * 60 * 60 * 1000;
 
 const HOME_TYPES = new Set<HouseholdProfile['homeType']>([
   'apartment',
@@ -435,5 +447,155 @@ export function saveStoredAQIStandard(standard: AQIStandardId): void {
     localStorage.setItem(AQI_STANDARD_KEY, standard);
   } catch (e) {
     console.error('Error saving AQI standard preference', e);
+  }
+}
+
+// --- Pollution Alert Preferences, Recent Alerts & Cooldowns ---
+const TIME_HHMM_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const ALERT_CATEGORIES = new Set<AlertCategory>([
+  'severe_aqi',
+  'vulnerable_precaution',
+  'forecast_worsening',
+  'clean_window',
+]);
+const ALERT_SEVERITIES = new Set<AlertSeverity>(['critical', 'warning', 'info']);
+
+function asTimeString(val: unknown, fallback: string): string {
+  return typeof val === 'string' && TIME_HHMM_RE.test(val) ? val : fallback;
+}
+
+export function sanitizeAlertPreferences(raw: unknown): AlertPreferences {
+  const src = isPlainObject(raw) ? raw : {};
+  const d = DEFAULT_ALERT_PREFERENCES;
+
+  return {
+    enabled: asBoolean(src.enabled, d.enabled),
+    severeAqiEnabled: asBoolean(src.severeAqiEnabled, d.severeAqiEnabled),
+    vulnerablePrecautionsEnabled: asBoolean(src.vulnerablePrecautionsEnabled, d.vulnerablePrecautionsEnabled),
+    forecastWorseningEnabled: asBoolean(src.forecastWorseningEnabled, d.forecastWorseningEnabled),
+    lowerPollutionWindowEnabled: asBoolean(src.lowerPollutionWindowEnabled, d.lowerPollutionWindowEnabled),
+    indianAqiThreshold: clampInt(src.indianAqiThreshold, 51, 401, d.indianAqiThreshold),
+    usAqiThreshold: clampInt(src.usAqiThreshold, 51, 301, d.usAqiThreshold),
+    euAqiThreshold: clampInt(src.euAqiThreshold, 21, 100, d.euAqiThreshold),
+    cooldownMinutes: clampInt(src.cooldownMinutes, 15, 1440, d.cooldownMinutes),
+    quietHoursEnabled: asBoolean(src.quietHoursEnabled, d.quietHoursEnabled),
+    quietHoursStart: asTimeString(src.quietHoursStart, d.quietHoursStart),
+    quietHoursEnd: asTimeString(src.quietHoursEnd, d.quietHoursEnd),
+    browserNotificationsEnabled: asBoolean(src.browserNotificationsEnabled, d.browserNotificationsEnabled),
+  };
+}
+
+export function getStoredAlertPreferences(): AlertPreferences {
+  try {
+    const raw = localStorage.getItem(ALERT_PREFS_KEY);
+    if (!raw) return DEFAULT_ALERT_PREFERENCES;
+    return sanitizeAlertPreferences(JSON.parse(raw));
+  } catch {
+    return DEFAULT_ALERT_PREFERENCES;
+  }
+}
+
+export function saveStoredAlertPreferences(prefs: AlertPreferences): void {
+  try {
+    localStorage.setItem(ALERT_PREFS_KEY, JSON.stringify(sanitizeAlertPreferences(prefs)));
+  } catch (e) {
+    console.error('Error saving alert preferences', e);
+  }
+}
+
+function sanitizeAlertItem(item: unknown): PollutionAlert | null {
+  if (!isPlainObject(item)) return null;
+  if (
+    typeof item.id !== 'string' ||
+    !item.id.trim() ||
+    typeof item.dedupeKey !== 'string' ||
+    !item.dedupeKey.trim() ||
+    typeof item.title !== 'string' ||
+    !item.title.trim() ||
+    typeof item.message !== 'string'
+  ) {
+    return null;
+  }
+  const category = asEnum(item.category, ALERT_CATEGORIES, 'severe_aqi');
+  const severity = asEnum(item.severity, ALERT_SEVERITIES, 'warning');
+  const aqiStandard: AQIStandardId =
+    item.aqiStandard === 'us_epa' || item.aqiStandard === 'eu_eaqi' ? item.aqiStandard : 'india_naqi';
+
+  return {
+    id: item.id,
+    dedupeKey: item.dedupeKey,
+    category,
+    severity,
+    title: item.title,
+    message: item.message,
+    actionHint: typeof item.actionHint === 'string' ? item.actionHint : '',
+    city: typeof item.city === 'string' && item.city.trim() ? item.city : 'Your area',
+    aqiStandard,
+    metricLabel: typeof item.metricLabel === 'string' ? item.metricLabel : '',
+    createdAt: typeof item.createdAt === 'string' && !Number.isNaN(new Date(item.createdAt).getTime())
+      ? item.createdAt
+      : new Date().toISOString(),
+    isRead: Boolean(item.isRead),
+    isSimulated: Boolean(item.isSimulated),
+    isModelEstimate: item.isModelEstimate !== false,
+  };
+}
+
+export function getStoredAlerts(): PollutionAlert[] {
+  try {
+    const raw = localStorage.getItem(RECENT_ALERTS_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map(sanitizeAlertItem)
+      .filter((item): item is PollutionAlert => item !== null)
+      .slice(0, MAX_STORED_ALERTS);
+  } catch {
+    return [];
+  }
+}
+
+export function saveStoredAlerts(alerts: PollutionAlert[]): void {
+  try {
+    const sanitized = (Array.isArray(alerts) ? alerts : [])
+      .map(sanitizeAlertItem)
+      .filter((item): item is PollutionAlert => item !== null)
+      .slice(0, MAX_STORED_ALERTS);
+    localStorage.setItem(RECENT_ALERTS_KEY, JSON.stringify(sanitized));
+  } catch (e) {
+    console.error('Error saving recent alerts', e);
+  }
+}
+
+export function getStoredAlertCooldowns(nowMs: number = Date.now()): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(ALERT_COOLDOWNS_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!isPlainObject(parsed)) return {};
+    const pruned: Record<string, number> = {};
+    for (const [key, val] of Object.entries(parsed)) {
+      if (typeof val === 'number' && Number.isFinite(val) && nowMs - val < COOLDOWN_RETENTION_MS) {
+        pruned[key] = val;
+      }
+    }
+    return pruned;
+  } catch {
+    return {};
+  }
+}
+
+export function saveStoredAlertCooldowns(map: Record<string, number>, nowMs: number = Date.now()): void {
+  try {
+    const pruned: Record<string, number> = {};
+    for (const [key, val] of Object.entries(map || {})) {
+      if (typeof val === 'number' && Number.isFinite(val) && nowMs - val < COOLDOWN_RETENTION_MS) {
+        pruned[key] = val;
+      }
+    }
+    localStorage.setItem(ALERT_COOLDOWNS_KEY, JSON.stringify(pruned));
+  } catch (e) {
+    console.error('Error saving alert cooldowns', e);
   }
 }

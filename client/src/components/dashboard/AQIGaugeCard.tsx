@@ -27,6 +27,8 @@ interface AQIGaugeCardProps {
   onRefresh?: () => void;
   isRefreshing?: boolean;
   isOffline?: boolean;
+  aqiStandard?: AQIStandardId;
+  onAqiStandardChange?: (standard: AQIStandardId) => void;
 }
 
 const STANDARD_TABS: { id: AQIStandardId; label: string }[] = [
@@ -51,8 +53,11 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
   onRefresh,
   isRefreshing = false,
   isOffline = false,
+  aqiStandard,
+  onAqiStandardChange,
 }) => {
-  const [selectedStandard, setSelectedStandard] = useState<AQIStandardId>(() => getStoredAQIStandard());
+  const [localStandard, setLocalStandard] = useState<AQIStandardId>(() => getStoredAQIStandard());
+  const selectedStandard = aqiStandard ?? localStandard;
 
   const pm25 = typeof data.current?.pm2_5 === 'number' && Number.isFinite(data.current.pm2_5) ? data.current.pm2_5 : null;
   const pm10 = typeof data.current?.pm10 === 'number' && Number.isFinite(data.current.pm10) ? data.current.pm10 : null;
@@ -71,8 +76,9 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
   const ageLabel = formatAgeLabel(data.cacheAgeMinutes);
 
   const handleSelectStandard = (standard: AQIStandardId) => {
-    setSelectedStandard(standard);
+    setLocalStandard(standard);
     saveStoredAQIStandard(standard);
+    onAqiStandardChange?.(standard);
   };
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
