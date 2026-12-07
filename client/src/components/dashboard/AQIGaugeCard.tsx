@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldAlert, Clock, Database, RefreshCw, AlertTriangle, MapPin, Layers } from 'lucide-react';
+import { ShieldAlert, Clock, Database, RefreshCw, AlertTriangle, MapPin, Layers, WifiOff } from 'lucide-react';
 import { AirQualityData } from '../../types/airQuality';
 import { getAQIBand } from '../../utils/aqiBand';
 import { Card } from '../common/Card';
@@ -8,9 +8,24 @@ interface AQIGaugeCardProps {
   data: AirQualityData;
   onRefresh?: () => void;
   isRefreshing?: boolean;
+  isOffline?: boolean;
 }
 
-export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({ data, onRefresh, isRefreshing = false }) => {
+function formatAgeLabel(minutes?: number): string {
+  if (typeof minutes !== 'number' || !Number.isFinite(minutes) || minutes < 1) {
+    return 'just now';
+  }
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.round(minutes / 60);
+  return `${hours}h ago`;
+}
+
+export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
+  data,
+  onRefresh,
+  isRefreshing = false,
+  isOffline = false,
+}) => {
   const pm25 = typeof data.current?.pm2_5 === 'number' && Number.isFinite(data.current.pm2_5) ? data.current.pm2_5 : null;
   const pm10 = typeof data.current?.pm10 === 'number' && Number.isFinite(data.current.pm10) ? data.current.pm10 : null;
   const band = getAQIBand(pm25 ?? NaN);
@@ -21,6 +36,7 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({ data, onRefresh, isR
 
   const latText = Number.isFinite(data.latitude) ? data.latitude.toFixed(3) : 'N/A';
   const lonText = Number.isFinite(data.longitude) ? data.longitude.toFixed(3) : 'N/A';
+  const ageLabel = formatAgeLabel(data.cacheAgeMinutes);
 
   return (
     <Card className="relative overflow-hidden border-slate-200/90 space-y-5">
@@ -42,13 +58,46 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({ data, onRefresh, isR
             <button
               type="button"
               onClick={onRefresh}
-              disabled={isRefreshing}
-              className="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-amber-300 hover:bg-amber-100/70 text-amber-900 font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm"
+              disabled={isRefreshing || isOffline}
+              className="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-amber-300 hover:bg-amber-100/70 text-amber-900 font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm disabled:opacity-50"
             >
               <RefreshCw className={`w-3 h-3 text-amber-700 ${isRefreshing ? 'animate-spin' : ''}`} />
-              <span>Switch to Live Air Quality</span>
+              <span>{isOffline ? 'Offline (Live Unavailable)' : 'Switch to Live Air Quality'}</span>
             </button>
           )}
+        </div>
+      )}
+
+      {/* Explicit Cached / Expired / Offline Data Banner (never present as live) */}
+      {!data.isFallback && (data.isStale || isOffline || data.isCached) && (
+        <div
+          className={`p-3 rounded-xl text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border ${
+            data.isStale
+              ? 'bg-amber-50 border-amber-300 text-amber-950'
+              : 'bg-sky-50/90 border-sky-200 text-sky-950'
+          }`}
+        >
+          <div className="flex items-start gap-2.5">
+            {isOffline ? (
+              <WifiOff className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            ) : (
+              <Clock className={`w-4 h-4 shrink-0 mt-0.5 ${data.isStale ? 'text-amber-600' : 'text-sky-600'}`} />
+            )}
+            <div className="space-y-0.5">
+              <strong className="font-bold block">
+                {data.isStale
+                  ? 'EXPIRED CACHED MODEL DATA (NOT LIVE)'
+                  : 'CACHED MODEL DATA (NOT LIVE)'}
+              </strong>
+              <p className="leading-relaxed text-[11px] opacity-90">
+                Last retrieved <strong>{data.retrievalTimestamp}</strong> ({ageLabel})
+                {isOffline ? ' • Viewing offline snapshot' : ''}.{' '}
+                {data.isStale
+                  ? 'This cached dispersion estimate is older than 15 minutes and may no longer reflect current outdoor conditions.'
+                  : 'Displayed from local device cache; refresh when needed for a new atmospheric model query.'}
+              </p>
+            </div>
+          </div>
         </div>
       )}
 
@@ -70,15 +119,15 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({ data, onRefresh, isR
 
         <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
           {/* Stale or fresh cache indicator badge */}
-          {data.isStale ? (
+          {!data.isFallback && data.isStale ? (
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-300">
               <Clock className="w-3 h-3 text-amber-600" />
-              Stale Cached Data ({data.cacheAgeMinutes ?? 0}m ago)
+              Expired Cache ({ageLabel})
             </span>
-          ) : data.isCached ? (
+          ) : !data.isFallback && (data.isCached || isOffline) ? (
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
               <Clock className="w-3 h-3 text-sky-500" />
-              Cached ({data.cacheAgeMinutes ?? 0}m ago)
+              Cached ({ageLabel})
             </span>
           ) : null}
 
@@ -95,9 +144,9 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({ data, onRefresh, isR
             <button
               type="button"
               onClick={onRefresh}
-              disabled={isRefreshing}
+              disabled={isRefreshing || isOffline}
               className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-sky-600 hover:border-sky-300 hover:bg-sky-50 transition-all disabled:opacity-50"
-              title="Fetch fresh live air quality data from Open-Meteo"
+              title={isOffline ? 'Reconnect to refresh live Open-Meteo data' : 'Fetch fresh live air quality data from Open-Meteo'}
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-sky-600' : ''}`} />
             </button>

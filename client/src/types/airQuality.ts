@@ -45,6 +45,7 @@ export interface AirQualityData {
   isCached: boolean;
   cacheAgeMinutes?: number;
   isStale?: boolean;
+  fetchedAtMs?: number;
   isFallback: boolean;
 }
 

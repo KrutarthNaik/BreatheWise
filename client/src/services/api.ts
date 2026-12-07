@@ -138,11 +138,19 @@ function normalizeStructuredResponse(
 }
 
 /**
- * Sends a query to the BreatheWise Gemini assistant backend (/api/assistant/chat).
+ * Sends a query to the BreatheWise Gemini assistant backend (/api/assistant/chat),
+ * immediately using the deterministic local engine when offline.
  */
 export async function sendAssistantChat(
   request: AssistantChatRequest
 ): Promise<AssistantStructuredResponse> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return getClientFallbackAssistantResponse(
+      request,
+      'Offline mode: answered locally using cached pollution context and household profile.'
+    );
+  }
+
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
 
@@ -193,6 +201,10 @@ export async function sendChatMessage(request: ChatRequest): Promise<string> {
 }
 
 export async function fetchPersonalizedRoutine(request: AdvisorRequest): Promise<DailyPersonalizedRoutine> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return generateLocalGroundedRoutine(request.profile, request.airQuality);
+  }
+
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
 
@@ -237,6 +249,10 @@ function getClientFallbackAssistantResponse(
   const isSimulated = Boolean(request.airQuality?.isFallback);
   const sourceLabel = isSimulated
     ? 'simulated demonstration dataset (NOT live sensor or live model reading)'
+    : request.airQuality?.isStale
+    ? 'stale cached Open-Meteo model estimate (NOT live)'
+    : request.airQuality?.isCached
+    ? 'cached Open-Meteo model estimate'
     : 'Open-Meteo European/US dispersion model';
 
   if (q.includes('plant') || q.includes('snake plant') || q.includes('areca') || q.includes('spider')) {
@@ -274,7 +290,126 @@ function getClientFallbackAssistantResponse(
         },
       ],
       demoMode: true,
-      errorNotice: errorMessage ? `Backend connection note: ${errorMessage}` : undefined,
+      errorNotice: errorMessage ? `Offline / fallback mode: ${errorMessage}` : undefined,
+    };
+  }
+
+  if (q.includes('jog') || q.includes('run') || q.includes('exercise') || q.includes('walk') || q.includes('workout') || q.includes('play')) {
+    const isHigh = pm25 === null || pm25 > 90;
+    return {
+      summary:
+        pm25 === null
+          ? `PM2.5 data for ${city} is unavailable. Prefer indoor or low-traffic activity until live atmospheric estimates can be checked.`
+          : isHigh
+          ? `Vigorous outdoor exercise or play is discouraged in ${city} at PM2.5 ${pm25} μg/m³. Move activity indoors into a filtered room.`
+          : `Lower outdoor particulate levels in ${city} (PM2.5: ${pm25} μg/m³) permit lighter activity away from traffic corridors, though sensitive groups should stay cautious.`,
+      pollutionContext:
+        pm25 !== null
+          ? `PM2.5 in ${city} is ${pm25} μg/m³ (${sourceLabel}; ${(pm25 / 15).toFixed(1)}× the WHO 24-hr guideline).`
+          : `Live PM2.5 data for ${city} is unavailable.`,
+      recommendations: [
+        {
+          action: isHigh ? 'Move Exercise Indoors with HEPA Filtration' : 'Schedule Lighter Activity Around Midday Away from Roads',
+          reason: 'Aerobic exertion raises breathing minute-volume and pulls fine particles deeper into the lower airways.',
+          personalExposureImpact: 'Reduces inhaled fine particulate dose during physical activity.',
+          communityImpact: 'Neutral (Personal exposure mitigation choice).',
+          effort: 'Low',
+        },
+      ],
+      precautions: [
+        'Children, seniors, and individuals with asthma should avoid outdoor exertion when PM2.5 exceeds 90 μg/m³ or readings are unavailable.',
+        'This guidance provides environmental exposure mitigation strategies and is not a medical diagnosis.',
+      ],
+      sources: [
+        {
+          title: 'WHO Global Air Quality Guidelines',
+          url: 'https://www.who.int/news-room/fact-sheets/detail/ambient-(outdoor)-air-quality-and-health',
+        },
+      ],
+      demoMode: true,
+      errorNotice: errorMessage ? `Offline / fallback mode: ${errorMessage}` : undefined,
+    };
+  }
+
+  if (q.includes('mask') || q.includes('n95') || q.includes('ffp2') || q.includes('commute') || q.includes('two-wheeler') || q.includes('scooter') || q.includes('bike')) {
+    return {
+      summary:
+        pm25 !== null
+          ? `For commuting in ${city} (PM2.5: ${pm25} μg/m³), use a tightly sealed N95 or FFP2 respirator rather than cloth or loose surgical masks.`
+          : `For road commuting in ${city}, use a tightly sealed N95 or FFP2 respirator during traffic exposure.`,
+      pollutionContext:
+        pm25 !== null
+          ? `PM2.5 in ${city} is ${pm25} μg/m³ (${sourceLabel}). Open-vehicle commuters face direct roadside tailpipe plumes.`
+          : `Live PM2.5 data for ${city} is unavailable.`,
+      recommendations: [
+        {
+          action: 'Wear a NIOSH N95 or EN 149 FFP2 Respirator with Snug Nose-Bridge Seal',
+          reason: 'Cloth and surgical masks have perimeter gaps; certified electrostatic N95/FFP2 media captures ≥95% of ≥0.3 μm particles when properly fitted (NIOSH 42 CFR Part 84).',
+          personalExposureImpact: 'Filters inhaled particulates along congested corridors.',
+          communityImpact: 'Neutral (Personal protective barrier; does not reduce ambient traffic emissions).',
+          effort: 'Low',
+        },
+        {
+          action: 'Shift Non-Essential Trips Toward Midday When Possible or Use Enclosed Electric Transit',
+          reason: 'Midday solar mixing disperses nocturnal inversion plumes, and electric transit lowers tailpipe NO₂ and soot.',
+          personalExposureImpact: 'Lowers peak roadside particulate intake.',
+          communityImpact: 'Reduces direct urban tailpipe emissions when replacing solo fuel vehicles.',
+          effort: 'Medium',
+        },
+      ],
+      precautions: [
+        'Check facial seal before stepping outside and replace damp or damaged respirators.',
+        'This guidance provides environmental exposure mitigation strategies and is not a medical diagnosis.',
+      ],
+      sources: [
+        {
+          title: 'US EPA AirNow Health Guide for Particle Pollution',
+          url: 'https://www.airnow.gov/air-quality-and-health/your-health/',
+        },
+      ],
+      demoMode: true,
+      errorNotice: errorMessage ? `Offline / fallback mode: ${errorMessage}` : undefined,
+    };
+  }
+
+  if (q.includes('purifier') || q.includes('hepa') || q.includes('cadr') || q.includes('position') || q.includes('sleep') || q.includes('night')) {
+    const cadrNote =
+      typeof request.profile?.roomSizeSqft === 'number' && Number.isFinite(request.profile.roomSizeSqft) && request.profile.roomSizeSqft >= 50
+        ? ` For your ${request.profile.roomSizeSqft} sq ft room, target CADR ≥ ${Math.ceil(request.profile.roomSizeSqft * 1.55)} CFM (AHAM AC-1).`
+        : '';
+    return {
+      summary: `Place your HEPA air purifier with at least 1 foot of unobstructed 360° clearance inside a closed bedroom 30 minutes before sleep.${cadrNote}`,
+      pollutionContext:
+        pm25 !== null
+          ? `Outdoor PM2.5 in ${city} is ${pm25} μg/m³ (${sourceLabel}). Closing bedroom doors keeps filtered air concentrated around sleepers.`
+          : `Live PM2.5 data for ${city} is unavailable.${cadrNote}`,
+      recommendations: [
+        {
+          action: 'Run Purifier on High 30 Minutes Before Bedtime, Then Switch to Sleep/Auto',
+          reason: 'Purging settled and infiltrated indoor particles before sleep maintains lower overnight exposure without disruptive fan noise.',
+          personalExposureImpact: 'Maintains a cleaner overnight breathing zone in bedrooms.',
+          communityImpact: 'Neutral (Personal indoor filtration).',
+          effort: 'Low',
+        },
+        {
+          action: 'Vacuum Mesh Pre-Filter Every Two Weeks and Keep Doors/Windows Sealed at Night',
+          reason: 'Removes coarse dust buildup so airflow and HEPA capture stay effective.',
+          personalExposureImpact: 'Sustains purifier Clean Air Delivery Rate throughout winter smog.',
+          communityImpact: 'Neutral',
+          effort: 'Low',
+        },
+      ],
+      precautions: [
+        'Avoid ozone-generating ionizers; use mechanical H13/H14 HEPA filtration.',
+      ],
+      sources: [
+        {
+          title: 'US EPA Guide to Air Cleaners in the Home',
+          url: 'https://www.epa.gov/indoor-air-quality-iaq/air-cleaners-and-air-filters-home',
+        },
+      ],
+      demoMode: true,
+      errorNotice: errorMessage ? `Offline / fallback mode: ${errorMessage}` : undefined,
     };
   }
 

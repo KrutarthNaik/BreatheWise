@@ -13,7 +13,8 @@ import { ChatDrawer } from './components/assistant/ChatDrawer';
 import {
   fetchAirQuality,
   getFallbackAirQuality,
-  getStaleCachedAirQuality,
+  getLastSuccessfulAirQuality,
+  getPersistedAirQuality,
 } from './services/openMeteo';
 import {
   getStoredProfile,
@@ -21,17 +22,27 @@ import {
   saveStoredProfile,
 } from './services/storage';
 import { generateLocalGroundedRoutine, fetchPersonalizedRoutine } from './services/api';
+import {
+  applyServiceWorkerUpdate,
+  promptPwaInstall,
+  PwaState,
+  subscribePwaState,
+} from './services/pwa';
 import { AirQualityData } from './types/airQuality';
 import { HouseholdProfile } from './types/profile';
 import { DailyPersonalizedRoutine } from './types/routine';
 import { ImpactActionLog } from './types/impact';
 import { Loader2, Sparkles, AlertTriangle, RefreshCw, FileText, WifiOff } from 'lucide-react';
 
+const CACHE_TTL_MS = 15 * 60 * 1000;
+
 export const App: React.FC = () => {
   const [profile, setProfile] = useState<HouseholdProfile>(() => getStoredProfile());
-  const [airQuality, setAirQuality] = useState<AirQualityData>(() =>
-    getFallbackAirQuality(profile.cityName, profile.latitude, profile.longitude)
-  );
+  const [airQuality, setAirQuality] = useState<AirQualityData>(() => {
+    const persisted = getPersistedAirQuality(profile.latitude, profile.longitude);
+    if (persisted) return persisted;
+    return getFallbackAirQuality(profile.cityName, profile.latitude, profile.longitude);
+  });
   const [routine, setRoutine] = useState<DailyPersonalizedRoutine>(() =>
     generateLocalGroundedRoutine(profile, airQuality)
   );
@@ -45,26 +56,44 @@ export const App: React.FC = () => {
   const [isOffline, setIsOffline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
+  const [pwaState, setPwaState] = useState<PwaState>({
+    canInstall: false,
+    updateAvailable: false,
+  });
 
   const latestRequestId = useRef(0);
   const airQualityRef = useRef<AirQualityData>(airQuality);
   airQualityRef.current = airQuality;
+  const profileRef = useRef<HouseholdProfile>(profile);
+  profileRef.current = profile;
+  const wasOfflineRef = useRef<boolean>(isOffline);
+  const userSelectedDemoRef = useRef<boolean>(false);
+  const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const handleOnline = () => setIsOffline(false);
-    const handleOffline = () => setIsOffline(true);
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
+    return subscribePwaState(setPwaState);
   }, []);
 
-  // Initial air quality load
+  // Periodic cache-age & expiry tick (every 60s) so stale status updates live without reload
   useEffect(() => {
-    loadAQData(profile.latitude, profile.longitude, profile.cityName, undefined, undefined, profile);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const interval = setInterval(() => {
+      setAirQuality((prev) => {
+        if (prev.isFallback || typeof prev.fetchedAtMs !== 'number') return prev;
+        const ageMs = Math.max(0, Date.now() - prev.fetchedAtMs);
+        const ageMinutes = Math.round(ageMs / 60000);
+        const isStale = ageMs >= CACHE_TTL_MS;
+        if (prev.cacheAgeMinutes === ageMinutes && prev.isStale === isStale) {
+          return prev;
+        }
+        return {
+          ...prev,
+          isCached: true,
+          cacheAgeMinutes: ageMinutes,
+          isStale,
+        };
+      });
+    }, 60000);
+    return () => clearInterval(interval);
   }, []);
 
   const loadAQData = async (
@@ -73,11 +102,47 @@ export const App: React.FC = () => {
     cityName: string,
     stateCountry?: string,
     options?: { forceRefresh?: boolean },
-    targetProfile: HouseholdProfile = profile
+    targetProfile: HouseholdProfile = profileRef.current
   ) => {
     const requestId = ++latestRequestId.current;
     setIsRefreshing(true);
     setApiError(null);
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      const persisted = getPersistedAirQuality(lat, lon);
+      if (persisted) {
+        const offlineData: AirQualityData = {
+          ...persisted,
+          city: cityName || persisted.city,
+          stateCountry: stateCountry || persisted.stateCountry,
+        };
+        setAirQuality(offlineData);
+        setRoutine(generateLocalGroundedRoutine(targetProfile, offlineData));
+        setLoadingAQ(false);
+        setIsRefreshing(false);
+        return;
+      }
+
+      const lastSuccess = getLastSuccessfulAirQuality();
+      if (lastSuccess) {
+        setAirQuality(lastSuccess.data);
+        setRoutine(generateLocalGroundedRoutine(targetProfile, lastSuccess.data));
+        setApiError(
+          `Offline: no cached data saved for ${cityName}. Showing last retrieved air-quality snapshot for ${lastSuccess.data.city} (${lastSuccess.data.retrievalTimestamp}).`
+        );
+        setLoadingAQ(false);
+        setIsRefreshing(false);
+        return;
+      }
+
+      const fallback = getFallbackAirQuality(cityName, lat, lon, stateCountry);
+      setAirQuality(fallback);
+      setRoutine(generateLocalGroundedRoutine(targetProfile, fallback));
+      setApiError('Offline with no cached air-quality data yet. Showing demonstration winter smog scenario.');
+      setLoadingAQ(false);
+      setIsRefreshing(false);
+      return;
+    }
 
     try {
       const data = await fetchAirQuality(lat, lon, cityName, stateCountry, options);
@@ -87,26 +152,26 @@ export const App: React.FC = () => {
     } catch (e: any) {
       if (requestId !== latestRequestId.current) return;
       console.warn('Open-Meteo Air Quality fetch failed:', e);
-      const staleCached = getStaleCachedAirQuality(lat, lon);
+      const persisted = getPersistedAirQuality(lat, lon);
       const currentAq = airQualityRef.current;
       const matchesCurrentLocation =
         !currentAq.isFallback &&
         Math.abs(currentAq.latitude - lat) < 0.005 &&
         Math.abs(currentAq.longitude - lon) < 0.005;
 
-      if (staleCached) {
+      if (persisted) {
         const staleData: AirQualityData = {
-          ...staleCached,
-          city: cityName || staleCached.city,
-          stateCountry: stateCountry || staleCached.stateCountry,
+          ...persisted,
+          city: cityName || persisted.city,
+          stateCountry: stateCountry || persisted.stateCountry,
         };
         setAirQuality(staleData);
         setRoutine(generateLocalGroundedRoutine(targetProfile, staleData));
         setApiError(
-          `${e?.message || 'Unable to connect to Open-Meteo Air Quality servers.'} Showing stale cached data from ${staleData.retrievalTimestamp}.`
+          `${e?.message || 'Unable to connect to Open-Meteo Air Quality servers.'} Showing cached data from ${staleData.retrievalTimestamp}.`
         );
       } else if (matchesCurrentLocation) {
-        const markedStale: AirQualityData = { ...currentAq, isStale: true };
+        const markedStale: AirQualityData = { ...currentAq, isStale: true, isCached: true };
         setAirQuality(markedStale);
         setRoutine(generateLocalGroundedRoutine(targetProfile, markedStale));
         setApiError(
@@ -126,12 +191,57 @@ export const App: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    const handleOffline = () => {
+      wasOfflineRef.current = true;
+      setIsOffline(true);
+      if (reconnectTimerRef.current) {
+        clearTimeout(reconnectTimerRef.current);
+        reconnectTimerRef.current = null;
+      }
+    };
+
+    const handleOnline = () => {
+      setIsOffline(false);
+      if (!wasOfflineRef.current) return;
+      wasOfflineRef.current = false;
+
+      if (reconnectTimerRef.current) {
+        clearTimeout(reconnectTimerRef.current);
+      }
+      reconnectTimerRef.current = setTimeout(() => {
+        reconnectTimerRef.current = null;
+        if (userSelectedDemoRef.current) return;
+        const p = profileRef.current;
+        void loadAQData(p.latitude, p.longitude, p.cityName, undefined, { forceRefresh: true }, p);
+      }, 250);
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      if (reconnectTimerRef.current) {
+        clearTimeout(reconnectTimerRef.current);
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Initial air quality load
+  useEffect(() => {
+    void loadAQData(profile.latitude, profile.longitude, profile.cityName, undefined, undefined, profile);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleLocationSelect = (lat: number, lon: number, cityName: string, stateCountry?: string) => {
+    userSelectedDemoRef.current = false;
     const updatedProfile = { ...profile, cityName, latitude: lat, longitude: lon };
     setProfile(updatedProfile);
     saveStoredProfile(updatedProfile);
     setLoadingAQ(true);
-    loadAQData(lat, lon, cityName, stateCountry, undefined, updatedProfile);
+    void loadAQData(lat, lon, cityName, stateCountry, undefined, updatedProfile);
   };
 
   const handleProfileUpdated = (updated: HouseholdProfile) => {
@@ -140,10 +250,12 @@ export const App: React.FC = () => {
   };
 
   const handleRefreshLive = () => {
-    loadAQData(profile.latitude, profile.longitude, profile.cityName, undefined, { forceRefresh: true }, profile);
+    userSelectedDemoRef.current = false;
+    void loadAQData(profile.latitude, profile.longitude, profile.cityName, undefined, { forceRefresh: true }, profile);
   };
 
   const handleLoadDemoFallback = () => {
+    userSelectedDemoRef.current = true;
     latestRequestId.current += 1;
     const fallback = getFallbackAirQuality(profile.cityName, profile.latitude, profile.longitude);
     setAirQuality(fallback);
@@ -165,9 +277,14 @@ export const App: React.FC = () => {
     }
   };
 
+  const lastSuccessful = getLastSuccessfulAirQuality();
+  const lastUpdatedLabel = !airQuality.isFallback
+    ? airQuality.retrievalTimestamp
+    : lastSuccessful?.data.retrievalTimestamp ?? null;
+
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col selection:bg-teal-100 selection:text-teal-900">
-      {/* Unified Sticky Top Shell (prevents header gap when banner is dismissed) */}
+      {/* Unified Sticky Top Shell */}
       <div className="sticky top-0 z-40">
         <DisclaimerBanner />
         <Header
@@ -175,17 +292,30 @@ export const App: React.FC = () => {
           setActiveTab={setActiveTab}
           cityName={profile.cityName}
           onOpenAssistant={() => setIsAssistantOpen(true)}
+          isOffline={isOffline}
+          lastUpdatedLabel={lastUpdatedLabel}
+          canInstall={pwaState.canInstall}
+          onInstallApp={() => void promptPwaInstall()}
+          updateAvailable={pwaState.updateAvailable}
+          onApplyUpdate={applyServiceWorkerUpdate}
         />
       </div>
 
       {/* Primary Workspace Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         {isOffline && (
-          <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex items-center gap-2.5 shadow-sm">
-            <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />
-            <span>
-              <strong>You appear to be offline.</strong> Live Open-Meteo updates and server AI queries are unavailable until network connectivity returns.
-            </span>
+          <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm">
+            <div className="flex items-center gap-2.5">
+              <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>
+                <strong>Offline mode active.</strong> Household profile, indoor guide, daily checklist, impact tracker, and local AI guidance remain available. Live pollution data will refresh automatically once connectivity returns.
+              </span>
+            </div>
+            {lastUpdatedLabel && (
+              <span className="text-[11px] font-semibold text-amber-800 shrink-0">
+                Last update: {lastUpdatedLabel}
+              </span>
+            )}
           </div>
         )}
 
@@ -208,24 +338,26 @@ export const App: React.FC = () => {
                 <div className="flex items-start gap-3">
                   <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="text-xs font-bold text-rose-900">Air Quality API Request Error</h4>
+                    <h4 className="text-xs font-bold text-rose-900">Air Quality Sync Notice</h4>
                     <p className="text-xs text-rose-800 leading-relaxed mt-0.5">
-                      {apiError}. You can retry the live connection or inspect representative sample winter smog data.
+                      {apiError}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
                   <button
+                    type="button"
                     onClick={handleRefreshLive}
-                    disabled={isRefreshing}
+                    disabled={isRefreshing || isOffline}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-rose-300 text-rose-900 font-bold text-xs hover:bg-rose-100/50 transition-all shadow-sm disabled:opacity-50"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 text-rose-700 ${isRefreshing ? 'animate-spin' : ''}`} />
-                    <span>Retry Connection</span>
+                    <span>{isOffline ? 'Waiting for Network' : 'Retry Connection'}</span>
                   </button>
 
                   <button
+                    type="button"
                     onClick={handleLoadDemoFallback}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 text-white font-bold text-xs hover:bg-rose-700 transition-all shadow-sm"
                   >
@@ -252,6 +384,7 @@ export const App: React.FC = () => {
                   data={airQuality}
                   onRefresh={handleRefreshLive}
                   isRefreshing={isRefreshing}
+                  isOffline={isOffline}
                 />
 
                 {/* Quick Immediate Action Cards */}
@@ -314,6 +447,7 @@ export const App: React.FC = () => {
       {/* Floating Action Button (Mobile & Desktop quick access) */}
       {!isAssistantOpen && (
         <button
+          type="button"
           onClick={() => setIsAssistantOpen(true)}
           className="fixed bottom-6 right-6 z-30 flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-gradient-to-r from-sky-600 via-teal-600 to-sky-700 text-white font-bold text-xs shadow-xl shadow-sky-600/30 hover:scale-105 active:scale-95 transition-all group"
           title="Open Gemini Clean-Air Advisor"
@@ -334,7 +468,7 @@ export const App: React.FC = () => {
           <div className="flex items-center gap-4 text-[11px] text-slate-400">
             <span>Powered by Open-Meteo & Google Gemini</span>
             <span>•</span>
-            <span>Built for Winter Smog Resilience</span>
+            <span>Local-First Offline Capable</span>
           </div>
         </div>
       </footer>
