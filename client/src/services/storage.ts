@@ -1,10 +1,12 @@
 import { DEFAULT_HOUSEHOLD_PROFILE, HouseholdProfile } from '../types/profile';
 import { ImpactActionLog, ImpactCategory, ImpactSummary } from '../types/impact';
+import { AQIStandardId } from '../types/airQuality';
 
 const PROFILE_KEY = 'breathewise_household_profile';
 const IMPACT_LOGS_KEY = 'breathewise_impact_logs';
 const IMPACT_COMPLETED_KEY = 'breathewise_impact_completed';
 const GUIDE_ACKNOWLEDGED_KEY = 'bw_guide_acknowledged';
+const AQI_STANDARD_KEY = 'bw_aqi_standard';
 
 const HOME_TYPES = new Set<HouseholdProfile['homeType']>([
   'apartment',
@@ -413,4 +415,25 @@ export function toggleGuideAcknowledged(id: string): Record<string, boolean> {
     console.error('Error saving guide acknowledgement', e);
   }
   return current;
+}
+
+// --- Preferred AQI Standard ---
+export function getStoredAQIStandard(): AQIStandardId {
+  try {
+    const raw = localStorage.getItem(AQI_STANDARD_KEY);
+    if (raw === 'india_naqi' || raw === 'us_epa' || raw === 'eu_eaqi') {
+      return raw;
+    }
+    return 'india_naqi';
+  } catch {
+    return 'india_naqi';
+  }
+}
+
+export function saveStoredAQIStandard(standard: AQIStandardId): void {
+  try {
+    localStorage.setItem(AQI_STANDARD_KEY, standard);
+  } catch (e) {
+    console.error('Error saving AQI standard preference', e);
+  }
 }

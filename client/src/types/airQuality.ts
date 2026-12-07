@@ -1,3 +1,15 @@
+export type AQIStandardId = 'india_naqi' | 'us_epa' | 'eu_eaqi';
+
+export interface OfficialStationStatus {
+  available: boolean;
+  providerId: string;
+  providerName: string;
+  stationName?: string;
+  aqi?: number | null;
+  lastUpdated?: string;
+  unavailableReason?: string;
+}
+
 export interface GeocodingResult {
   id: number;
   name: string;
@@ -16,6 +28,7 @@ export interface AirQualityCurrent {
   ozone?: number | null;
   sulphur_dioxide?: number | null;
   carbon_monoxide?: number | null;
+  ammonia?: number | null;
   european_aqi?: number | null;
   us_aqi?: number | null;
 }
@@ -28,6 +41,7 @@ export interface AirQualityHourly {
   ozone?: (number | null)[];
   sulphur_dioxide?: (number | null)[];
   carbon_monoxide?: (number | null)[];
+  ammonia?: (number | null)[];
 }
 
 export interface AirQualityData {
@@ -37,6 +51,8 @@ export interface AirQualityData {
   longitude: number;
   current: AirQualityCurrent;
   hourly: AirQualityHourly;
+  trailingHourly?: AirQualityHourly;
+  officialStation?: OfficialStationStatus;
   source: string;
   dataSourceNotice: string;
   gridResolution: string;
