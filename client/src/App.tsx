@@ -59,10 +59,12 @@ import { HouseholdProfile } from './types/profile';
 import { DailyPersonalizedRoutine } from './types/routine';
 import { ImpactActionLog } from './types/impact';
 import { Loader2, AlertTriangle, RefreshCw, FileText, WifiOff } from 'lucide-react';
+import { I18nProvider, useI18n } from './i18n/I18nContext';
 
 const CACHE_TTL_MS = 15 * 60 * 1000;
 
-export const App: React.FC = () => {
+const AppContent: React.FC = () => {
+  const { t } = useI18n();
   const [profile, setProfile] = useState<HouseholdProfile>(() => getStoredProfile());
   const [airQuality, setAirQuality] = useState<AirQualityData>(() => {
     const persisted = getPersistedAirQuality(profile.latitude, profile.longitude);
@@ -423,6 +425,12 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col selection:bg-teal-100 selection:text-teal-900">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-sky-700 focus:text-white focus:font-bold focus:text-xs focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-white"
+      >
+        {t('app.skipToMain')}
+      </a>
       <DisclaimerBanner />
 
       {/* Sticky Header & Navigation Shell */}
@@ -444,18 +452,25 @@ export const App: React.FC = () => {
       </div>
 
       {/* Primary Workspace Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6 focus:outline-none"
+      >
         {isOffline && (
-          <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm">
-            <div className="flex items-center gap-2.5">
+          <div
+            role="status"
+            className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
               <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>
-                <strong>Offline mode active.</strong> Household profile, indoor guide, daily checklist, impact tracker, and local AI guidance remain available. Live pollution data will refresh automatically once connectivity returns.
+              <span className="min-w-0 break-words">
+                <strong>{t('app.offlineTitle')}</strong> {t('app.offlineBody')}
               </span>
             </div>
             {lastUpdatedLabel && (
               <span className="text-[11px] font-semibold text-amber-800 shrink-0">
-                Last update: {lastUpdatedLabel}
+                {t('app.offlineLastUpdate', { timestamp: lastUpdatedLabel })}
               </span>
             )}
           </div>
@@ -476,35 +491,38 @@ export const App: React.FC = () => {
 
             {/* API Error State with Retry & Demo Fallback Options */}
             {apiError && (
-              <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-950 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
-                <div className="flex items-start gap-3">
+              <div
+                role="alert"
+                className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-950 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm"
+              >
+                <div className="flex items-start gap-3 min-w-0">
                   <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-                  <div>
-                    <h4 className="text-xs font-bold text-rose-900">Air Quality Sync Notice</h4>
-                    <p className="text-xs text-rose-800 leading-relaxed mt-0.5">
+                  <div className="min-w-0">
+                    <h4 className="text-xs font-bold text-rose-900">{t('app.syncNotice')}</h4>
+                    <p className="text-xs text-rose-800 leading-relaxed mt-0.5 break-words">
                       {apiError}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+                <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto shrink-0">
                   <button
                     type="button"
                     onClick={handleRefreshLive}
                     disabled={isRefreshing || isOffline}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-rose-300 text-rose-900 font-bold text-xs hover:bg-rose-100/50 transition-all shadow-sm disabled:opacity-50"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-rose-300 text-rose-900 font-bold text-xs hover:bg-rose-100/50 transition-all shadow-sm disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 text-rose-700 ${isRefreshing ? 'animate-spin' : ''}`} />
-                    <span>{isOffline ? 'Waiting for Network' : 'Retry Connection'}</span>
+                    <span>{isOffline ? t('app.waitingNetwork') : t('app.retryConnection')}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={handleLoadDemoFallback}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 text-white font-bold text-xs hover:bg-rose-700 transition-all shadow-sm"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 text-white font-bold text-xs hover:bg-rose-700 transition-all shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                   >
                     <FileText className="w-3.5 h-3.5" />
-                    <span>View Sample Smog Data</span>
+                    <span>{t('app.viewSampleSmog')}</span>
                   </button>
                 </div>
               </div>
@@ -512,10 +530,14 @@ export const App: React.FC = () => {
 
             {/* Loading Indicator */}
             {loadingAQ && (
-              <div className="flex flex-col items-center justify-center gap-3 py-16 text-sky-700 text-sm font-semibold bg-white rounded-2xl border border-slate-200/70 shadow-sm">
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex flex-col items-center justify-center gap-3 py-16 px-4 text-center text-sky-700 text-sm font-semibold bg-white rounded-2xl border border-slate-200/70 shadow-sm"
+              >
                 <Loader2 className="w-8 h-8 animate-spin text-sky-600" />
-                <p>Retrieving real-time atmospheric dispersion models from Open-Meteo...</p>
-                <span className="text-xs text-slate-400 font-normal">Resolving PM2.5, PM10, NO₂, and O₃ concentrations</span>
+                <p>{t('app.loadingModels')}</p>
+                <span className="text-xs text-slate-400 font-normal">{t('app.loadingPollutants')}</span>
               </div>
             )}
 
@@ -625,18 +647,24 @@ export const App: React.FC = () => {
       {/* Clean Modern Footer */}
       <footer className="bg-white border-t border-slate-200/80 py-6 text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center flex-wrap justify-center gap-2 text-center sm:text-left">
             <span className="font-bold text-slate-800">BreatheWise</span>
-            <span>•</span>
-            <span>Clean-Air & Environmental Wellness Dashboard</span>
+            <span aria-hidden="true">•</span>
+            <span>{t('app.footerTagline')}</span>
           </div>
-          <div className="flex items-center gap-4 text-[11px] text-slate-400">
-            <span>Powered by Open-Meteo & Google Gemini</span>
-            <span>•</span>
-            <span>Local-First Offline Capable</span>
+          <div className="flex items-center flex-wrap justify-center gap-4 text-[11px] text-slate-400 text-center sm:text-right">
+            <span>{t('app.footerPoweredBy')}</span>
+            <span aria-hidden="true">•</span>
+            <span>{t('app.footerOfflineCapable')}</span>
           </div>
         </div>
       </footer>
     </div>
   );
 };
+
+export const App: React.FC = () => (
+  <I18nProvider>
+    <AppContent />
+  </I18nProvider>
+);

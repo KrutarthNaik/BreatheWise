@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Search, MapPin, Loader2, Navigation, AlertCircle, X } from 'lucide-react';
 import { searchLocations, getCurrentBrowserLocation, reverseGeocode } from '../../services/openMeteo';
 import { GeocodingResult } from '../../types/airQuality';
+import { useI18n } from '../../i18n/I18nContext';
 
 interface SearchLocationProps {
   currentCity: string;
@@ -34,6 +35,7 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
   const [hasSearched, setHasSearched] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const { t } = useI18n();
 
   useEffect(() => {
     if (query.trim().length < 2) {
@@ -78,15 +80,24 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
     };
   }, [query]);
 
-  // Click outside listener
+  // Click outside & Escape key listener
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setIsOpen(false);
       }
     }
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+    }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, []);
 
   const handleUseCurrentLocation = async () => {
@@ -111,14 +122,18 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
         <div className="relative flex-1">
           <div className="relative flex items-center">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" aria-hidden="true" />
+            <label htmlFor="location-search-input" className="sr-only">
+              {t('search.label')}
+            </label>
             <input
+              id="location-search-input"
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onFocus={() => query.trim().length >= 2 && setIsOpen(true)}
-              aria-label="Search city or district"
-              placeholder={`Search city or district (current: ${currentCity || 'Delhi'})...`}
+              aria-label={t('search.label')}
+              placeholder={t('search.placeholder', { city: currentCity || 'Delhi' })}
               className="w-full min-h-[40px] pl-10 pr-10 py-2 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 shadow-sm transition-all"
             />
             {loading ? (
@@ -126,7 +141,7 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
             ) : query.length > 0 ? (
               <button
                 type="button"
-                aria-label="Clear location search"
+                aria-label={t('search.clearAria')}
                 onClick={() => {
                   setQuery('');
                   setResults([]);
@@ -145,7 +160,7 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
             <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 overflow-hidden divide-y divide-slate-100 max-h-64 overflow-y-auto">
               {searchError ? (
                 <div className="p-4 text-center text-xs text-rose-700 space-y-1 bg-rose-50/70">
-                  <p className="font-semibold">Location search failed</p>
+                  <p className="font-semibold">{t('search.failedTitle')}</p>
                   <p className="text-[11px] text-rose-600">{searchError}</p>
                 </div>
               ) : results.length > 0 ? (
@@ -163,11 +178,11 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
                       setIsOpen(false);
                       setQuery('');
                     }}
-                    className="w-full text-left px-4 py-2.5 text-xs hover:bg-sky-50 transition-colors flex items-center justify-between"
+                    className="w-full text-left px-4 py-2.5 text-xs hover:bg-sky-50 transition-colors flex items-center justify-between gap-2 focus-visible:outline-none focus-visible:bg-sky-50"
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
                       <MapPin className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                      <span className="font-semibold text-slate-900">{res.name}</span>
+                      <span className="font-semibold text-slate-900 truncate">{res.name}</span>
                     </div>
                     <span className="text-slate-400 text-[11px] truncate max-w-[200px]">
                       {[res.admin1, res.country].filter(Boolean).join(', ')}
@@ -176,9 +191,9 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
                 ))
               ) : hasSearched && !loading ? (
                 <div className="p-4 text-center text-xs text-slate-500 space-y-1">
-                  <p className="font-medium text-slate-700">No locations found for "{query}"</p>
+                  <p className="font-medium text-slate-700">{t('search.noResults', { query })}</p>
                   <p className="text-[11px] text-slate-400">
-                    Try searching for the main city name or use one of the quick presets below.
+                    {t('search.noResultsHint')}
                   </p>
                 </div>
               ) : null}
@@ -192,17 +207,17 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
           onClick={handleUseCurrentLocation}
           disabled={geoLoading}
           className="flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 rounded-xl border border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-800 text-xs font-semibold shadow-sm transition-all whitespace-nowrap disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-          title="Detect location using browser GPS"
+          title={t('search.gpsTitle')}
         >
           {geoLoading ? (
             <>
               <Loader2 className="w-3.5 h-3.5 text-sky-600 animate-spin" />
-              <span>Locating...</span>
+              <span>{t('search.locating')}</span>
             </>
           ) : (
             <>
               <Navigation className="w-3.5 h-3.5 text-sky-600" />
-              <span>Use My Location</span>
+              <span>{t('search.useMyLocation')}</span>
             </>
           )}
         </button>
@@ -227,7 +242,7 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
 
       {/* Quick Select Preset Pills and Demo Scenario */}
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">Quick Presets:</span>
+        <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">{t('search.quickPresets')}</span>
         {POPULAR_CITIES.map((city) => {
           const cityLower = city.name.toLowerCase();
           const isCitySelected =
@@ -239,6 +254,7 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
             <button
               type="button"
               key={city.name}
+              aria-pressed={isCitySelected}
               onClick={() => onSelectLocation(city.lat, city.lon, city.name, city.region)}
               className={`min-h-[34px] text-xs px-2.5 py-1 rounded-lg border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                 isCitySelected
@@ -256,16 +272,19 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
             <div className="h-4 w-[1px] bg-slate-200 mx-1 hidden sm:block" />
             <button
               type="button"
+              aria-pressed={isDemoActive}
               onClick={onLoadDemoSimulation}
               className={`min-h-[34px] text-xs px-2.5 py-1 rounded-lg border transition-all flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
                 isDemoActive
                   ? 'bg-amber-100 border-amber-400 text-amber-950 font-bold shadow-sm ring-1 ring-amber-400'
                   : 'bg-amber-50/80 border-amber-300 text-amber-800 hover:bg-amber-100 hover:border-amber-400 font-medium'
               }`}
-              title="Activate simulated severe-winter-smog demo scenario (PM2.5: 225 µg/m³) for testing recommendations"
+              title={t('search.demoTitle')}
             >
-              <span>⚡</span>
-              <span>{isDemoActive ? 'Simulated Smog Active (Demo)' : 'Demo Scenario: Severe Winter Smog'}</span>
+              <span aria-hidden="true">⚡</span>
+              <span className="break-words text-left">
+                {isDemoActive ? t('search.demoActive') : t('search.demoTrigger')}
+              </span>
             </button>
           </>
         )}

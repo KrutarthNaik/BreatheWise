@@ -21,6 +21,7 @@ import {
 } from '../../utils/familyProtectionPlans';
 import { getFamilyPlanCompleted, toggleFamilyPlanItem } from '../../services/storage';
 import { Card } from '../common/Card';
+import { useI18n } from '../../i18n/I18nContext';
 
 interface FamilyProtectionPlansProps {
   profile: HouseholdProfile;
@@ -50,6 +51,7 @@ export const FamilyProtectionPlans: React.FC<FamilyProtectionPlansProps> = ({
   onNavigateTab,
   showProfileEditLink = false,
 }) => {
+  const { t } = useI18n();
   const [completed, setCompleted] = useState<Record<string, boolean>>(() => getFamilyPlanCompleted());
 
   const report = useMemo(
@@ -77,11 +79,11 @@ export const FamilyProtectionPlans: React.FC<FamilyProtectionPlansProps> = ({
             <Users className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm font-bold text-slate-900">
-              Role-Based Family Protection Plans
+            <h3 className="text-sm font-bold text-slate-900 break-words">
+              {t('family.title')}
             </h3>
-            <p className="text-[11px] text-slate-500">
-              Tailored morning, afternoon &amp; evening precautions for selected household roles ({report.plans.length} active)
+            <p className="text-[11px] text-slate-500 break-words">
+              {t('family.subtitle', { count: report.plans.length })}
             </p>
           </div>
         </div>
@@ -89,16 +91,16 @@ export const FamilyProtectionPlans: React.FC<FamilyProtectionPlansProps> = ({
         <div className="flex items-center flex-wrap gap-2 shrink-0">
           {totalActions > 0 && (
             <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-              {completedCount} / {totalActions} completed today
+              {t('family.completedToday', { done: completedCount, total: totalActions })}
             </span>
           )}
           {showProfileEditLink && onNavigateTab && (
             <button
               type="button"
               onClick={() => onNavigateTab('profile')}
-              className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 transition-colors"
+              className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
             >
-              Adjust Roles
+              {t('family.adjustRoles')}
             </button>
           )}
         </div>
@@ -107,16 +109,16 @@ export const FamilyProtectionPlans: React.FC<FamilyProtectionPlansProps> = ({
       {/* Empty State when no roles are active */}
       {report.plans.length === 0 ? (
         <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/70 text-xs text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <span>
-            No specific family vulnerability, active commuter, or pet categories are currently selected in your Household Profile.
+          <span className="break-words">
+            {t('family.empty')}
           </span>
           {onNavigateTab && (
             <button
               type="button"
               onClick={() => onNavigateTab('profile')}
-              className="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-800 font-semibold hover:bg-slate-100"
+              className="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-800 font-semibold hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
             >
-              Configure Household Categories
+              {t('family.configureCategories')}
             </button>
           )}
         </div>
@@ -129,14 +131,16 @@ export const FamilyProtectionPlans: React.FC<FamilyProtectionPlansProps> = ({
             >
               <div className="space-y-2.5">
                 {/* Role Header */}
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-2">
                   <div className="flex items-start gap-2 min-w-0">
                     <div className="w-7 h-7 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0 mt-0.5">
                       {ROLE_ICONS[plan.roleId]}
                     </div>
                     <div className="min-w-0">
-                      <h4 className="text-xs font-bold text-slate-900 leading-snug">{plan.title}</h4>
-                      <p className="text-[11px] text-slate-500">{plan.subtitle}</p>
+                      <h4 className="text-xs font-bold text-slate-900 leading-snug break-words">
+                        {t(`family.role.${plan.roleId}`) || plan.title}
+                      </h4>
+                      <p className="text-[11px] text-slate-500 break-words">{plan.subtitle}</p>
                     </div>
                   </div>
                   <span

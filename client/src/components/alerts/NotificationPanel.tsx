@@ -15,6 +15,7 @@ import {
 import { AlertPreferences, PollutionAlert } from '../../types/alerts';
 import { BrowserNotificationPermission } from '../../services/alerts';
 import { formatTimeAgo } from '../../utils/formatters';
+import { useI18n } from '../../i18n/I18nContext';
 
 interface NotificationPanelProps {
   isOpen: boolean;
@@ -43,6 +44,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
   onUpdatePreferences,
   onRequestBrowserPermission,
 }) => {
+  const { t } = useI18n();
   const [view, setView] = useState<'alerts' | 'preferences'>('alerts');
 
   useEffect(() => {
@@ -94,7 +96,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
               <Bell className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-slate-900">Pollution Alerts</h3>
+              <h3 className="text-sm font-bold text-slate-900">{t('alerts.title')}</h3>
               <p className="text-[11px] text-slate-500 truncate">
                 {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'} • Local deterministic engine
               </p>
@@ -105,7 +107,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
             type="button"
             onClick={onClose}
             className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/50 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-            aria-label="Close pollution alerts"
+            aria-label={t('alerts.closeAria')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -121,7 +123,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
                 view === 'alerts' ? 'bg-white text-sky-900 shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Alerts ({alerts.length})
+              {t('alerts.tabAlerts', { count: alerts.length })}
             </button>
             <button
               type="button"
@@ -133,7 +135,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
               }`}
             >
               <Sliders className="w-3 h-3" />
-              <span>Preferences</span>
+              <span>{t('alerts.tabPrefs')}</span>
             </button>
           </div>
 
@@ -143,19 +145,19 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
                 <button
                   type="button"
                   onClick={onMarkAllRead}
-                  className="min-h-[32px] px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-1"
+                  className="min-h-[32px] px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-semibold flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                 >
                   <CheckCheck className="w-3 h-3 text-teal-600" />
-                  <span>Mark all read</span>
+                  <span>{t('alerts.markAllRead')}</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={onClearAll}
-                className="min-h-[32px] px-2.5 py-1 rounded-lg border border-rose-200 bg-white text-rose-700 hover:bg-rose-50 font-semibold flex items-center gap-1"
+                className="min-h-[32px] px-2.5 py-1 rounded-lg border border-rose-200 bg-white text-rose-700 hover:bg-rose-50 font-semibold flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
               >
                 <Trash2 className="w-3 h-3" />
-                <span>Clear all</span>
+                <span>{t('alerts.clearAll')}</span>
               </button>
             </div>
           )}
@@ -167,9 +169,9 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
             alerts.length === 0 ? (
               <div className="py-12 px-4 text-center bg-white rounded-2xl border border-slate-200/80 space-y-2">
                 <BellOff className="w-8 h-8 text-slate-300 mx-auto" />
-                <p className="text-xs font-bold text-slate-700">No active pollution alerts</p>
+                <p className="text-xs font-bold text-slate-700">{t('alerts.emptyTitle')}</p>
                 <p className="text-[11px] text-slate-500 max-w-xs mx-auto leading-relaxed">
-                  Alerts trigger automatically when current modeled AQI, vulnerable-member thresholds, worsening forecasts, or lower-PM2.5 windows match your preferences.
+                  {t('alerts.emptyBody')}
                 </p>
               </div>
             ) : (
@@ -223,7 +225,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
                           className="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 font-semibold flex items-center gap-1"
                         >
                           <Check className="w-3 h-3" />
-                          <span>Mark read</span>
+                          <span>{t('alerts.markRead')}</span>
                         </button>
                       )}
                       <button
@@ -231,7 +233,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
                         onClick={() => onDismissAlert(alert.id)}
                         className="px-2.5 py-1 rounded-lg bg-white text-slate-600 border border-slate-200 hover:text-rose-700 hover:border-rose-200 font-semibold"
                       >
-                        Dismiss
+                        {t('alerts.dismiss')}
                       </button>
                     </div>
                   </div>
@@ -242,22 +244,23 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
             <div className="space-y-4 text-xs">
               {/* Master Enable */}
               <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-3">
-                <label className="flex items-center justify-between cursor-pointer">
+                <label htmlFor="alert-pref-master" className="flex items-center justify-between cursor-pointer gap-2">
                   <div>
-                    <span className="font-bold text-slate-900 block">Enable Local Pollution Alerts</span>
-                    <span className="text-[11px] text-slate-500">Evaluate rules automatically when fresh data loads</span>
+                    <span className="font-bold text-slate-900 block">{t('alerts.enableLabel')}</span>
+                    <span className="text-[11px] text-slate-500">{t('alerts.enableHint')}</span>
                   </div>
                   <input
+                    id="alert-pref-master"
                     type="checkbox"
                     checked={preferences.enabled}
                     onChange={(e) => onUpdatePreferences({ ...preferences, enabled: e.target.checked })}
-                    className="w-4 h-4 rounded text-sky-600 focus:ring-sky-500"
+                    className="w-4 h-4 shrink-0 rounded text-sky-600 focus:ring-sky-500"
                   />
                 </label>
 
                 <div className="border-t border-slate-100 pt-3 space-y-2">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-                    Alert Categories
+                    {t('alerts.categoriesHeading')}
                   </span>
                   {[
                     { key: 'severeAqiEnabled' as const, label: 'Severe AQI alerts (active AQI standard)' },
@@ -265,13 +268,14 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
                     { key: 'forecastWorseningEnabled' as const, label: 'Forecast worsening alerts (next 12 hours)' },
                     { key: 'lowerPollutionWindowEnabled' as const, label: 'Lower-PM2.5 outdoor window reminders' },
                   ].map((item) => (
-                    <label key={item.key} className="flex items-center justify-between py-1 cursor-pointer">
+                    <label key={item.key} htmlFor={`alert-cat-${item.key}`} className="flex items-center justify-between py-1 cursor-pointer gap-2">
                       <span className="text-slate-700">{item.label}</span>
                       <input
+                        id={`alert-cat-${item.key}`}
                         type="checkbox"
                         checked={preferences[item.key]}
                         onChange={(e) => onUpdatePreferences({ ...preferences, [item.key]: e.target.checked })}
-                        className="w-4 h-4 rounded text-sky-600 focus:ring-sky-500"
+                        className="w-4 h-4 shrink-0 rounded text-sky-600 focus:ring-sky-500"
                       />
                     </label>
                   ))}
@@ -281,13 +285,16 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
               {/* Thresholds & Cooldown */}
               <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-3">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-                  Thresholds &amp; Deduplication Cooldown
+                  {t('alerts.thresholdsHeading')}
                 </span>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div>
-                    <label className="text-[11px] font-semibold text-slate-700 block mb-1">Indian NAQI ≥</label>
+                    <label htmlFor="alert-naqi-threshold" className="text-[11px] font-semibold text-slate-700 block mb-1">
+                      Indian NAQI ≥
+                    </label>
                     <select
+                      id="alert-naqi-threshold"
                       value={preferences.indianAqiThreshold}
                       onChange={(e) =>
                         onUpdatePreferences({ ...preferences, indianAqiThreshold: Number(e.target.value) })
@@ -302,8 +309,11 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-semibold text-slate-700 block mb-1">US EPA AQI ≥</label>
+                    <label htmlFor="alert-us-threshold" className="text-[11px] font-semibold text-slate-700 block mb-1">
+                      US EPA AQI ≥
+                    </label>
                     <select
+                      id="alert-us-threshold"
                       value={preferences.usAqiThreshold}
                       onChange={(e) =>
                         onUpdatePreferences({ ...preferences, usAqiThreshold: Number(e.target.value) })
@@ -318,8 +328,11 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-semibold text-slate-700 block mb-1">European EAQI ≥</label>
+                    <label htmlFor="alert-eu-threshold" className="text-[11px] font-semibold text-slate-700 block mb-1">
+                      European EAQI ≥
+                    </label>
                     <select
+                      id="alert-eu-threshold"
                       value={preferences.euAqiThreshold}
                       onChange={(e) =>
                         onUpdatePreferences({ ...preferences, euAqiThreshold: Number(e.target.value) })
@@ -335,10 +348,11 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-semibold text-slate-700 block mb-1">
-                    Repeat Alert Cooldown
+                  <label htmlFor="alert-cooldown" className="text-[11px] font-semibold text-slate-700 block mb-1">
+                    {t('alerts.cooldownLabel')}
                   </label>
                   <select
+                    id="alert-cooldown"
                     value={preferences.cooldownMinutes}
                     onChange={(e) =>
                       onUpdatePreferences({ ...preferences, cooldownMinutes: Number(e.target.value) })
@@ -355,29 +369,33 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
 
               {/* Quiet Hours */}
               <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-3">
-                <label className="flex items-center justify-between cursor-pointer">
+                <label htmlFor="alert-quiet-enabled" className="flex items-center justify-between cursor-pointer gap-2">
                   <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-sky-600" />
+                    <Clock className="w-4 h-4 text-sky-600 shrink-0" />
                     <div>
-                      <span className="font-bold text-slate-900 block">Quiet Hours</span>
+                      <span className="font-bold text-slate-900 block">{t('alerts.quietHours')}</span>
                       <span className="text-[11px] text-slate-500">
                         Suppresses browser notifications &amp; non-urgent window reminders
                       </span>
                     </div>
                   </div>
                   <input
+                    id="alert-quiet-enabled"
                     type="checkbox"
                     checked={preferences.quietHoursEnabled}
                     onChange={(e) => onUpdatePreferences({ ...preferences, quietHoursEnabled: e.target.checked })}
-                    className="w-4 h-4 rounded text-sky-600 focus:ring-sky-500"
+                    className="w-4 h-4 shrink-0 rounded text-sky-600 focus:ring-sky-500"
                   />
                 </label>
 
                 {preferences.quietHoursEnabled && (
                   <div className="grid grid-cols-2 gap-3 pt-1">
                     <div>
-                      <label className="text-[11px] font-semibold text-slate-700 block mb-1">Start</label>
+                      <label htmlFor="alert-quiet-start" className="text-[11px] font-semibold text-slate-700 block mb-1">
+                        {t('alerts.quietStart')}
+                      </label>
                       <input
+                        id="alert-quiet-start"
                         type="time"
                         value={preferences.quietHoursStart}
                         onChange={(e) => onUpdatePreferences({ ...preferences, quietHoursStart: e.target.value })}
@@ -385,8 +403,11 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-semibold text-slate-700 block mb-1">End</label>
+                      <label htmlFor="alert-quiet-end" className="text-[11px] font-semibold text-slate-700 block mb-1">
+                        {t('alerts.quietEnd')}
+                      </label>
                       <input
+                        id="alert-quiet-end"
                         type="time"
                         value={preferences.quietHoursEnd}
                         onChange={(e) => onUpdatePreferences({ ...preferences, quietHoursEnd: e.target.value })}
@@ -401,7 +422,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
               <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <span className="font-bold text-slate-900 block">Optional Browser Notifications</span>
+                    <span className="font-bold text-slate-900 block">{t('alerts.browserTitle')}</span>
                     <span className="text-[11px] text-slate-500">
                       Only triggered after explicit permission; simulated demo alerts are never sent.
                     </span>
@@ -454,7 +475,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
                     onClick={onRequestBrowserPermission}
                     className="w-full py-2 px-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 font-bold text-xs hover:bg-sky-100 transition-colors"
                   >
-                    Enable Browser Notifications
+                    {t('alerts.enableBrowserBtn')}
                   </button>
                 )}
               </div>
@@ -463,7 +484,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
               <div className="p-3 rounded-xl bg-sky-50/80 border border-sky-200/80 text-[11px] text-sky-950 flex items-start gap-2 leading-relaxed">
                 <Info className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
                 <span>
-                  <strong>Browser Limitation:</strong> Alerts are evaluated locally while BreatheWise is open in a browser tab or installed window. Because BreatheWise uses no cloud push server, background monitoring and notifications are not guaranteed when the application is closed.
+                  <strong>{t('alerts.browserLimitPrefix')}</strong> Alerts are evaluated locally while BreatheWise is open in a browser tab or installed window. Because BreatheWise uses no cloud push server, background monitoring and notifications are not guaranteed when the application is closed.
                 </span>
               </div>
             </div>

@@ -21,6 +21,12 @@ import {
 } from '../../utils/indianAqi';
 import { getStoredAQIStandard, saveStoredAQIStandard } from '../../services/storage';
 import { Card } from '../common/Card';
+import { useI18n } from '../../i18n/I18nContext';
+import {
+  getLocalizedPm25BandCopy,
+  translatePollutionCategory,
+} from '../../i18n/translations';
+import { getNextRovingIndex } from '../../utils/a11y';
 
 interface AQIGaugeCardProps {
   data: AirQualityData;
@@ -39,15 +45,6 @@ const STANDARD_TABS: { id: AQIStandardId; label: string }[] = [
 
 const DISPLAY_POLLUTANT_IDS: IndianPollutantId[] = ['pm2_5', 'pm10', 'no2', 'o3', 'co', 'so2', 'nh3'];
 
-function formatAgeLabel(minutes?: number): string {
-  if (typeof minutes !== 'number' || !Number.isFinite(minutes) || minutes < 1) {
-    return 'just now';
-  }
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.round(minutes / 60);
-  return `${hours}h ago`;
-}
-
 export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
   data,
   onRefresh,
@@ -56,12 +53,14 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
   aqiStandard,
   onAqiStandardChange,
 }) => {
+  const { language, t } = useI18n();
   const [localStandard, setLocalStandard] = useState<AQIStandardId>(() => getStoredAQIStandard());
   const selectedStandard = aqiStandard ?? localStandard;
 
   const pm25 = typeof data.current?.pm2_5 === 'number' && Number.isFinite(data.current.pm2_5) ? data.current.pm2_5 : null;
   const pm10 = typeof data.current?.pm10 === 'number' && Number.isFinite(data.current.pm10) ? data.current.pm10 : null;
   const band = getAQIBand(pm25 ?? NaN);
+  const localizedBand = getLocalizedPm25BandCopy(language, pm25 ?? NaN, band);
 
   const naqi = calculateIndianNAQIFromAirQuality(data);
   const usBand = getUSEPAAQIBandInfo(data.current?.us_aqi);
@@ -73,6 +72,15 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
 
   const latText = Number.isFinite(data.latitude) ? data.latitude.toFixed(3) : 'N/A';
   const lonText = Number.isFinite(data.longitude) ? data.longitude.toFixed(3) : 'N/A';
+
+  const formatAgeLabel = (minutes?: number): string => {
+    if (typeof minutes !== 'number' || !Number.isFinite(minutes) || minutes < 1) {
+      return t('aqi.ageJustNow');
+    }
+    if (minutes < 60) return t('aqi.ageMinutes', { count: minutes });
+    const hours = Math.round(minutes / 60);
+    return t('aqi.ageHours', { count: hours });
+  };
   const ageLabel = formatAgeLabel(data.cacheAgeMinutes);
 
   const handleSelectStandard = (standard: AQIStandardId) => {
@@ -82,38 +90,36 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
   };
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-      e.preventDefault();
-      const delta = e.key === 'ArrowRight' ? 1 : -1;
-      const nextIdx = (currentIndex + delta + STANDARD_TABS.length) % STANDARD_TABS.length;
-      const nextTab = STANDARD_TABS[nextIdx];
-      handleSelectStandard(nextTab.id);
-      const el = document.getElementById(`aqi-tab-${nextTab.id}`);
-      el?.focus();
+    const nextIdx = getNextRovingIndex(e.key, currentIndex, STANDARD_TABS.length);
+    if (nextIdx === null) return;
+    e.preventDefault();
+    const nextTab = STANDARD_TABS[nextIdx];
+    handleSelectStandard(nextTab.id);
+    if (typeof document !== 'undefined') {
+      document.getElementById(`aqi-tab-${nextTab.id}`)?.focus();
     }
   };
 
-  const officialReason =
-    data.officialStation?.unavailableReason ||
-    'No authorized public CPCB station API feed is configured (restricted scraping and paid keys are disabled).';
+  const officialReason = data.officialStation?.unavailableReason || t('aqi.cpcbUnavailableReason');
 
-  const modelSourceLabel = data.isFallback
-    ? 'Simulated Demo Estimate (Not Official CPCB Sensor)'
-    : 'Modeled Estimate (Open-Meteo CAMS & GFS — Not Official CPCB Sensor)';
+  const modelSourceLabel = data.isFallback ? t('aqi.sourceSim') : t('aqi.sourceModeled');
 
   return (
     <Card className="relative overflow-hidden border-slate-200/90 space-y-5">
       {/* Fallback / Demo Data Notice if Active */}
       {data.isFallback && (
-        <div className="p-3 bg-amber-500/10 border border-amber-300 rounded-xl text-amber-950 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-2.5">
+        <div
+          role="status"
+          className="p-3 bg-amber-500/10 border border-amber-300 rounded-xl text-amber-950 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
             <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-            <div className="space-y-0.5">
-              <strong className="font-bold text-amber-900 block">
-                SIMULATED SEVERE-WINTER-SMOG DEMO SCENARIO ACTIVE
+            <div className="space-y-0.5 min-w-0">
+              <strong className="font-bold text-amber-900 block break-words">
+                {t('aqi.simTitle')}
               </strong>
-              <p className="leading-relaxed text-[11px] text-amber-900/90">
-                This simulated severe winter smog scenario (PM2.5: 225 μg/m³, Severe Tier) demonstrates BreatheWise advisories and routine adjustments. These are <strong>simulated values, not live sensor readings</strong>.
+              <p className="leading-relaxed text-[11px] text-amber-900/90 break-words">
+                {t('aqi.simBodyPrefix')} <strong>{t('aqi.simBodyEmphasis')}</strong>.
               </p>
             </div>
           </div>
@@ -122,10 +128,10 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
               type="button"
               onClick={onRefresh}
               disabled={isRefreshing || isOffline}
-              className="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-amber-300 hover:bg-amber-100/70 text-amber-900 font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm disabled:opacity-50"
+              className="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-amber-300 hover:bg-amber-100/70 text-amber-900 font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
             >
               <RefreshCw className={`w-3 h-3 text-amber-700 ${isRefreshing ? 'animate-spin' : ''}`} />
-              <span>{isOffline ? 'Offline (Live Unavailable)' : 'Switch to Live Air Quality'}</span>
+              <span>{isOffline ? t('aqi.offlineLiveUnavailable') : t('aqi.switchToLive')}</span>
             </button>
           )}
         </div>
@@ -134,30 +140,27 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
       {/* Explicit Cached / Expired / Offline Data Banner (never present as live) */}
       {!data.isFallback && (data.isStale || isOffline || data.isCached) && (
         <div
+          role="status"
           className={`p-3 rounded-xl text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border ${
             data.isStale
               ? 'bg-amber-50 border-amber-300 text-amber-950'
               : 'bg-sky-50/90 border-sky-200 text-sky-950'
           }`}
         >
-          <div className="flex items-start gap-2.5">
+          <div className="flex items-start gap-2.5 min-w-0">
             {isOffline ? (
               <WifiOff className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             ) : (
               <Clock className={`w-4 h-4 shrink-0 mt-0.5 ${data.isStale ? 'text-amber-600' : 'text-sky-600'}`} />
             )}
-            <div className="space-y-0.5">
-              <strong className="font-bold block">
-                {data.isStale
-                  ? 'EXPIRED CACHED MODEL DATA (NOT LIVE)'
-                  : 'CACHED MODEL DATA (NOT LIVE)'}
+            <div className="space-y-0.5 min-w-0">
+              <strong className="font-bold block break-words">
+                {data.isStale ? t('aqi.expiredCacheTitle') : t('aqi.cachedTitle')}
               </strong>
-              <p className="leading-relaxed text-[11px] opacity-90">
-                Last retrieved <strong>{data.retrievalTimestamp}</strong> ({ageLabel})
-                {isOffline ? ' • Viewing offline snapshot' : ''}.{' '}
-                {data.isStale
-                  ? 'This cached dispersion estimate is older than 15 minutes and may no longer reflect current outdoor conditions.'
-                  : 'Displayed from local device cache; refresh when needed for a new atmospheric model query.'}
+              <p className="leading-relaxed text-[11px] opacity-90 break-words">
+                {t('aqi.lastRetrieved')} <strong>{data.retrievalTimestamp}</strong> ({ageLabel})
+                {isOffline ? ` ${t('aqi.viewingOfflineSnapshot')}` : ''}.{' '}
+                {data.isStale ? t('aqi.staleDetail') : t('aqi.cachedDetail')}
               </p>
             </div>
           </div>
@@ -166,17 +169,17 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
 
       {/* Top Banner with Location, Coordinates and Cache/Refresh */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-        <div>
+        <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-xl font-bold text-slate-900 tracking-tight">{data.city}</h2>
+            <h2 className="text-xl font-bold text-slate-900 tracking-tight break-words">{data.city}</h2>
             <span className="text-xs text-slate-500 font-medium">({data.stateCountry})</span>
             <span className="text-[11px] font-mono text-slate-400 flex items-center gap-1 bg-slate-100 px-2 py-0.5 rounded-md">
               <MapPin className="w-3 h-3 text-slate-400" />
               {latText}°, {lonText}°
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Atmospheric air-quality dispersion & particulate exposure status
+          <p className="text-xs text-slate-500 mt-0.5 break-words">
+            {t('aqi.cardSubtitle')}
           </p>
         </div>
 
@@ -184,20 +187,25 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
           {!data.isFallback && data.isStale ? (
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-300">
               <Clock className="w-3 h-3 text-amber-600" />
-              Expired Cache ({ageLabel})
+              {t('aqi.expiredCacheBadge', { age: ageLabel })}
             </span>
           ) : !data.isFallback && (data.isCached || isOffline) ? (
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
               <Clock className="w-3 h-3 text-sky-500" />
-              Cached ({ageLabel})
+              {t('aqi.cachedBadge', { age: ageLabel })}
             </span>
           ) : null}
 
           <span
+            role="status"
             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${band.badgeBg} ${band.badgeBorder} ${band.textColor}`}
           >
-            <span className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: band.color }} />
-            {pm25 !== null ? `${band.category} Smog Tier` : 'Data Unavailable'}
+            <span className="w-2 h-2 rounded-full animate-pulse shrink-0" style={{ backgroundColor: band.color }} aria-hidden="true" />
+            <span>
+              {pm25 !== null
+                ? `${t('aqi.smogTierBadge', { category: localizedBand.categoryLabel })} (${localizedBand.rangeText})`
+                : t('aqi.dataUnavailable')}
+            </span>
           </span>
 
           {onRefresh && (
@@ -205,9 +213,9 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
               type="button"
               onClick={onRefresh}
               disabled={isRefreshing || isOffline}
-              aria-label={isOffline ? 'Reconnect to refresh live Open-Meteo data' : 'Refresh live air quality data'}
+              aria-label={isOffline ? t('aqi.refreshOfflineAria') : t('aqi.refreshLiveAria')}
               className="inline-flex items-center justify-center min-h-[34px] min-w-[34px] p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-sky-600 hover:border-sky-300 hover:bg-sky-50 transition-all disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-              title={isOffline ? 'Reconnect to refresh live Open-Meteo data' : 'Fetch fresh live air quality data from Open-Meteo'}
+              title={isOffline ? t('aqi.refreshOfflineAria') : t('aqi.refreshLiveTitle')}
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-sky-600' : ''}`} />
             </button>
@@ -228,15 +236,15 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
           </div>
           <div className="space-y-1 min-w-0 flex-1">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">
-              Fine Particulate (PM2.5)
+              {t('aqi.pm25Heading')} • {localizedBand.categoryLabel}
             </span>
-            <p className="text-sm font-semibold text-slate-800 leading-snug break-words">{band.summary}</p>
-            <p className="text-xs text-slate-500">
-              WHO 24-hr guideline: <strong className="text-slate-700">15 µg/m³</strong>
+            <p className="text-sm font-semibold text-slate-800 leading-snug break-words">{localizedBand.summary}</p>
+            <p className="text-xs text-slate-500 break-words">
+              {t('aqi.whoGuideline')} <strong className="text-slate-700">15 µg/m³</strong>
               {pm25 !== null && (
                 <>
                   {' '}
-                  (Current: <strong className="text-slate-900">{(pm25 / 15).toFixed(1)}×</strong> guideline)
+                  ({t('aqi.currentMultiple')} <strong className="text-slate-900">{(pm25 / 15).toFixed(1)}×</strong> {t('aqi.guidelineWord')})
                 </>
               )}
             </p>
@@ -251,20 +259,20 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
           </div>
           <div className="space-y-1 min-w-0 flex-1">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">
-              Coarse Particulate (PM10)
+              {t('aqi.pm10Heading')}
             </span>
             <p className="text-sm font-semibold text-slate-800 leading-snug break-words">
-              Dust, fly-ash &amp; vehicle brake/tire wear
+              {t('aqi.pm10Desc')}
             </p>
-            <p className="text-xs text-slate-500">
-              WHO 24-hr guideline: <strong className="text-slate-700">45 µg/m³</strong>
+            <p className="text-xs text-slate-500 break-words">
+              {t('aqi.whoGuideline')} <strong className="text-slate-700">45 µg/m³</strong>
               {pm10 !== null ? (
                 <>
                   {' '}
-                  (Current: <strong className="text-slate-900">{(pm10 / 45).toFixed(1)}×</strong> guideline)
+                  ({t('aqi.currentMultiple')} <strong className="text-slate-900">{(pm10 / 45).toFixed(1)}×</strong> {t('aqi.guidelineWord')})
                 </>
               ) : (
-                ' (Current reading unavailable)'
+                ` ${t('aqi.readingUnavailable')}`
               )}
             </p>
           </div>
@@ -274,63 +282,67 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
       {/* Secondary Pollutants & Standard Indexes */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 text-xs">
         <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100 space-y-1 min-w-0">
-          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-            NO₂ (Nitrogen Dioxide)
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block break-words">
+            {t('aqi.no2Label')}
           </span>
           <span className="text-base font-bold text-slate-800 block truncate">
             {no2 !== null && no2 !== undefined ? `${no2} µg/m³` : 'N/A'}
           </span>
-          <span className="text-[10px] text-slate-500 block">Traffic combustion</span>
+          <span className="text-[10px] text-slate-500 block break-words">{t('aqi.no2Desc')}</span>
         </div>
 
         <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100 space-y-1 min-w-0">
-          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-            O₃ (Ground Ozone)
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block break-words">
+            {t('aqi.o3Label')}
           </span>
           <span className="text-base font-bold text-slate-800 block truncate">
             {o3 !== null && o3 !== undefined ? `${o3} µg/m³` : 'N/A'}
           </span>
-          <span className="text-[10px] text-slate-500 block">Photochemical smog</span>
+          <span className="text-[10px] text-slate-500 block break-words">{t('aqi.o3Desc')}</span>
         </div>
 
         <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100 space-y-1 min-w-0">
-          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-            SO₂ (Sulphur Dioxide)
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block break-words">
+            {t('aqi.so2Label')}
           </span>
           <span className="text-base font-bold text-slate-800 block truncate">
             {so2 !== null && so2 !== undefined ? `${so2} µg/m³` : 'N/A'}
           </span>
-          <span className="text-[10px] text-slate-500 block">Industrial emissions</span>
+          <span className="text-[10px] text-slate-500 block break-words">{t('aqi.so2Desc')}</span>
         </div>
 
         <div className="p-3 rounded-xl bg-teal-50/70 border border-teal-200/80 space-y-1 min-w-0">
-          <span className="text-[10px] font-bold text-teal-800 uppercase tracking-wider block">
-            Indian NAQI (Modeled)
+          <span className="text-[10px] font-bold text-teal-800 uppercase tracking-wider block break-words">
+            {t('aqi.naqiModeledLabel')}
           </span>
           <span className="text-base font-bold text-teal-950 block break-words">
-            {naqi.available && naqi.aqi !== null ? `${naqi.aqi} (${naqi.category})` : 'Unavailable'}
+            {naqi.available && naqi.aqi !== null && naqi.category
+              ? `${naqi.aqi} (${translatePollutionCategory(language, naqi.category)})`
+              : t('aqi.unavailable')}
           </span>
-          <span className="text-[10px] text-teal-700 block">CPCB 24h/8h curve</span>
+          <span className="text-[10px] text-teal-700 block">{t('aqi.naqiSub')}</span>
         </div>
 
         <div className="p-3 rounded-xl bg-sky-50/60 border border-sky-100 space-y-1 min-w-0">
-          <span className="text-[10px] font-bold text-sky-700 uppercase tracking-wider block">
-            European AQI (EAQI)
+          <span className="text-[10px] font-bold text-sky-700 uppercase tracking-wider block break-words">
+            {t('aqi.eaqiLabel')}
           </span>
-          <span className="text-base font-bold text-sky-950 block">
+          <span className="text-base font-bold text-sky-950 block break-words">
             {data.current?.european_aqi ?? 'N/A'}
+            {euBand ? ` (${translatePollutionCategory(language, euBand.category)})` : ''}
           </span>
-          <span className="text-[10px] text-sky-700 block">Copernicus CAMS index</span>
+          <span className="text-[10px] text-sky-700 block">{t('aqi.eaqiSub')}</span>
         </div>
 
         <div className="p-3 rounded-xl bg-indigo-50/60 border border-indigo-100 space-y-1 min-w-0">
-          <span className="text-[10px] font-bold text-indigo-700 uppercase tracking-wider block">
-            US EPA AQI Equiv.
+          <span className="text-[10px] font-bold text-indigo-700 uppercase tracking-wider block break-words">
+            {t('aqi.usAqiLabel')}
           </span>
-          <span className="text-base font-bold text-indigo-950 block">
+          <span className="text-base font-bold text-indigo-950 block break-words">
             {data.current?.us_aqi ?? 'N/A'}
+            {usBand ? ` (${translatePollutionCategory(language, usBand.category)})` : ''}
           </span>
-          <span className="text-[10px] text-indigo-700 block">US EPA standard curve</span>
+          <span className="text-[10px] text-indigo-700 block">{t('aqi.usAqiSub')}</span>
         </div>
       </div>
 
@@ -338,15 +350,15 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
       <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="min-w-0">
-            <span className="text-xs font-bold text-slate-800 block">AQI Standard Comparison</span>
-            <span className="text-[11px] text-slate-500">
-              Switch regulatory scale without conflating Indian NAQI, US EPA AQI, and European EAQI.
+            <span className="text-xs font-bold text-slate-800 block">{t('aqi.comparisonTitle')}</span>
+            <span className="text-[11px] text-slate-500 break-words">
+              {t('aqi.comparisonDesc')}
             </span>
           </div>
 
           <div
             role="tablist"
-            aria-label="AQI Standard Selector"
+            aria-label={t('aqi.selectorAria')}
             className="flex flex-wrap sm:inline-flex items-center gap-1 bg-slate-200/70 p-1 rounded-xl w-full sm:w-auto shrink-0"
           >
             {STANDARD_TABS.map((tab, idx) => {
@@ -401,25 +413,26 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
                       <span
                         className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${naqi.categoryInfo.badgeBg} ${naqi.categoryInfo.badgeBorder} ${naqi.categoryInfo.textColor}`}
                       >
-                        {naqi.categoryInfo.category} ({naqi.categoryInfo.rangeLabel})
+                        {translatePollutionCategory(language, naqi.categoryInfo.category)} ({naqi.categoryInfo.rangeLabel})
                       </span>
                       {naqi.prominentPollutant && (
                         <span className="text-[11px] font-semibold text-slate-700">
-                          Prominent Pollutant: <strong>{naqi.prominentPollutant.label}</strong>
+                          {t('aqi.prominentPollutant')} <strong>{naqi.prominentPollutant.label}</strong>
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-600 leading-relaxed">{naqi.categoryInfo.advisory}</p>
+                    <p className="text-[11px] text-slate-600 leading-relaxed break-words">
+                      {naqi.categoryInfo.advisory}
+                    </p>
                   </div>
                 </div>
               ) : (
                 <div className="flex items-start gap-2 text-amber-900 min-w-0 flex-1">
                   <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                   <div className="min-w-0">
-                    <strong className="block text-xs">Indian NAQI Estimate Unavailable</strong>
-                    <p className="text-[11px] text-amber-800 mt-0.5">
-                      {naqi.unavailableReason ||
-                        'Requires ≥16/24h readings for 24h pollutants, ≥6/8h for CO/O₃, and ≥3 pollutants including PM2.5 or PM10.'}
+                    <strong className="block text-xs">{t('aqi.naqiUnavailableTitle')}</strong>
+                    <p className="text-[11px] text-amber-800 mt-0.5 break-words">
+                      {naqi.unavailableReason || t('aqi.naqiUnavailableFallback')}
                     </p>
                   </div>
                 </div>
@@ -445,12 +458,12 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
                         <span className="text-[10px] font-mono">{sub.averagingPeriod}</span>
                       </div>
                       <div className="font-bold text-slate-900 mt-0.5">
-                        {sub.subIndex !== null ? `Sub-index ${sub.subIndex}` : 'N/A'}
+                        {sub.subIndex !== null ? t('aqi.subIndexLabel', { val: sub.subIndex }) : 'N/A'}
                       </div>
                       <div className="text-[10px] text-slate-500 truncate">
                         {sub.averageConcentration !== null
                           ? `${sub.averageConcentration} ${sub.unit.replace('μ', 'µ')}`
-                          : `${sub.validSamples}/${sub.requiredMinSamples} hrs`}
+                          : t('aqi.hrsLabel', { valid: sub.validSamples, req: sub.requiredMinSamples })}
                       </div>
                     </div>
                   );
@@ -460,9 +473,9 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
 
             <div className="p-2.5 rounded-lg bg-white border border-slate-200/80 text-[11px] text-slate-600 flex items-start gap-2">
               <Radio className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-              <span className="min-w-0">
-                <strong className="text-slate-800">Official Ground-Station Status (CPCB CAAQMS):</strong>{' '}
-                Unavailable — {officialReason}
+              <span className="min-w-0 break-words">
+                <strong className="text-slate-800">{t('aqi.cpcbStatusTitle')}</strong>{' '}
+                {t('aqi.unavailable')} — {officialReason}
               </span>
             </div>
           </div>
@@ -488,13 +501,13 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
                   <span
                     className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-bold border ${usBand.badgeBg} ${usBand.badgeBorder} ${usBand.textColor}`}
                   >
-                    {usBand.category}
+                    {translatePollutionCategory(language, usBand.category)}
                   </span>
-                  <p className="text-[11px] text-slate-600">{usBand.summary}</p>
+                  <p className="text-[11px] text-slate-600 break-words">{usBand.summary}</p>
                 </div>
               </div>
             ) : (
-              <span className="text-slate-600">US EPA AQI estimate is currently unavailable for this location.</span>
+              <span className="text-slate-600">{t('aqi.usUnavailable')}</span>
             )}
             <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200 max-w-full break-words">
               {modelSourceLabel}
@@ -522,13 +535,13 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
                   <span
                     className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-bold border ${euBand.badgeBg} ${euBand.badgeBorder} ${euBand.textColor}`}
                   >
-                    {euBand.category}
+                    {translatePollutionCategory(language, euBand.category)}
                   </span>
-                  <p className="text-[11px] text-slate-600">{euBand.summary}</p>
+                  <p className="text-[11px] text-slate-600 break-words">{euBand.summary}</p>
                 </div>
               </div>
             ) : (
-              <span className="text-slate-600">European EAQI estimate is currently unavailable for this location.</span>
+              <span className="text-slate-600">{t('aqi.euUnavailable')}</span>
             )}
             <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-800 border border-sky-200 max-w-full break-words">
               {modelSourceLabel}
@@ -539,10 +552,10 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
 
       {/* Mandatory Data Attribution, Resolution & Limitations */}
       <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[11px] text-slate-500">
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
           <Database className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           <span>
-            Provider: <strong className="text-slate-700 font-medium">{data.source}</strong>
+            {t('aqi.providerPrefix')} <strong className="text-slate-700 font-medium">{data.source}</strong>
           </span>
           <span className="inline-flex items-center gap-1 text-slate-400">
             <Layers className="w-3 h-3" />
@@ -551,14 +564,14 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
         </div>
         <div className="flex items-center gap-1 text-slate-400 shrink-0">
           <Clock className="w-3.5 h-3.5" />
-          <span>Retrieved: {data.retrievalTimestamp}</span>
+          <span>{t('aqi.retrievedPrefix')} {data.retrievalTimestamp}</span>
         </div>
       </div>
 
       <div className="text-[11px] bg-slate-50 border border-slate-200/70 rounded-xl p-2.5 text-slate-600 flex items-start gap-2">
         <ShieldAlert className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-        <span className="leading-relaxed">
-          <strong className="text-slate-800">Scientific Attribution Note:</strong> {data.dataSourceNotice} Modelled Indian NAQI, European EAQI, and US EPA AQI values follow their respective CPCB, European Commission, and US EPA scales and must not be conflated.
+        <span className="leading-relaxed break-words">
+          <strong className="text-slate-800">{t('aqi.attributionTitle')}</strong> {data.dataSourceNotice} {t('aqi.attributionTail')}
         </span>
       </div>
     </Card>

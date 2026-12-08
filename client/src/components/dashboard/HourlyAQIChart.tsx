@@ -3,6 +3,7 @@ import { TrendingUp, Info } from 'lucide-react';
 import { AirQualityHourly } from '../../types/airQuality';
 import { getAQIBand } from '../../utils/aqiBand';
 import { Card } from '../common/Card';
+import { useI18n } from '../../i18n/I18nContext';
 
 interface HourlyAQIChartProps {
   hourly: AirQualityHourly;
@@ -11,6 +12,7 @@ interface HourlyAQIChartProps {
 type PollutantView = 'pm2_5' | 'pm10' | 'nitrogen_dioxide' | 'ozone';
 
 export const HourlyAQIChart: React.FC<HourlyAQIChartProps> = ({ hourly }) => {
+  const { t } = useI18n();
   const [selectedPollutant, setSelectedPollutant] = useState<PollutantView>('pm2_5');
   const [activeHourIndex, setActiveHourIndex] = useState<number | null>(null);
 
@@ -24,28 +26,28 @@ export const HourlyAQIChart: React.FC<HourlyAQIChartProps> = ({ hourly }) => {
 
   const pollutantLabels: Record<PollutantView, { label: string; shortLabel: string; unit: string; desc: string }> = {
     pm2_5: {
-      label: 'PM2.5 Fine Particles',
+      label: t('chart.pm25Label'),
       shortLabel: 'PM2.5',
       unit: 'µg/m³',
-      desc: 'Inhalable particulate (<2.5 µm) penetrating deep lung tissue & bloodstream',
+      desc: t('chart.pm25Desc'),
     },
     pm10: {
-      label: 'PM10 Coarse Particles',
+      label: t('chart.pm10Label'),
       shortLabel: 'PM10',
       unit: 'µg/m³',
-      desc: 'Respirable dust, road fly-ash, and mechanical debris (<10 µm)',
+      desc: t('chart.pm10Desc'),
     },
     nitrogen_dioxide: {
-      label: 'NO₂ (Nitrogen Dioxide)',
+      label: t('chart.no2Label'),
       shortLabel: 'NO₂',
       unit: 'µg/m³',
-      desc: 'Traffic tailpipe emissions and combustion gases',
+      desc: t('chart.no2Desc'),
     },
     ozone: {
-      label: 'O₃ (Ground-Level Ozone)',
+      label: t('chart.o3Label'),
       shortLabel: 'O₃',
       unit: 'µg/m³',
-      desc: 'Photochemical smog formed by sunlight reacting with hydrocarbons',
+      desc: t('chart.o3Desc'),
     },
   };
 
@@ -70,16 +72,16 @@ export const HourlyAQIChart: React.FC<HourlyAQIChartProps> = ({ hourly }) => {
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-sky-600 shrink-0" />
-            <h3 className="text-base font-bold text-slate-900">Next 24-Hour Forecast &amp; Diurnal Trend</h3>
+            <h3 className="text-base font-bold text-slate-900 break-words">{t('chart.title')}</h3>
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">{currentMeta.desc}</p>
+          <p className="text-xs text-slate-500 mt-0.5 break-words">{currentMeta.desc}</p>
         </div>
 
         {/* Pollutant Selector Pills */}
         <div
           className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl self-start md:self-auto text-xs w-full sm:w-auto"
           role="group"
-          aria-label="Hourly chart pollutant selector"
+          aria-label={t('chart.selectorAria')}
         >
           {(['pm2_5', 'pm10', 'nitrogen_dioxide', 'ozone'] as PollutantView[]).map((key) => {
             const isSelected = selectedPollutant === key;
@@ -108,7 +110,7 @@ export const HourlyAQIChart: React.FC<HourlyAQIChartProps> = ({ hourly }) => {
       {/* Hourly Bar Visualizer or Empty State */}
       {validValues.length === 0 ? (
         <div className="py-10 px-4 text-center rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-500">
-          Hourly forecast data is unavailable for {currentMeta.label}. Try selecting another pollutant tab or refreshing live data.
+          {t('chart.empty', { pollutant: currentMeta.label })}
         </div>
       ) : (
         <div className="space-y-2">
@@ -118,13 +120,13 @@ export const HourlyAQIChart: React.FC<HourlyAQIChartProps> = ({ hourly }) => {
             className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/70 text-xs"
           >
             <span className="text-slate-600">
-              {activeHourIndex !== null ? 'Selected hour' : 'Current hour'} ({inspectedTimeLabel}):{' '}
+              {activeHourIndex !== null ? t('chart.selectedHour') : t('chart.currentHour')} ({inspectedTimeLabel}):{' '}
               <strong className="text-slate-900">
-                {inspectedValue !== null ? `${inspectedValue} ${currentMeta.unit}` : 'Unavailable'}
+                {inspectedValue !== null ? `${inspectedValue} ${currentMeta.unit}` : t('aqi.unavailable')}
               </strong>
             </span>
             <span className="text-[11px] text-slate-400">
-              Hover, tap, or focus any bar to inspect hourly values
+              {t('chart.inspectHint')}
             </span>
           </div>
 
@@ -183,8 +185,8 @@ export const HourlyAQIChart: React.FC<HourlyAQIChartProps> = ({ hourly }) => {
       {/* Diurnal Atmospheric Science Note */}
       <div className="p-3 bg-sky-50/70 border border-sky-100 rounded-xl text-xs text-sky-950 flex items-start gap-2.5 leading-relaxed">
         <Info className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
-        <p>
-          <strong className="font-semibold">Diurnal Inversion Dynamics:</strong> Ground radiative cooling during winter nights forms a low thermal inversion lid, concentrating vehicle and biomass smoke near breathing height. Solar insolation between <strong>12:00 PM and 3:30 PM</strong> warms the surface and expands the vertical boundary layer, offering a relatively lower particulate concentration window of the day.
+        <p className="min-w-0 break-words">
+          <strong className="font-semibold">{t('chart.scienceTitle')}</strong> {t('chart.scienceBody')}
         </p>
       </div>
     </Card>

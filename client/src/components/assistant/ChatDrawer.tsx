@@ -17,6 +17,7 @@ import {
 import { AirQualityData } from '../../types/airQuality';
 import { HouseholdProfile } from '../../types/profile';
 import { AssistantStructuredResponse, ChatMessage, sendAssistantChat } from '../../services/api';
+import { useI18n } from '../../i18n/I18nContext';
 
 interface ChatDrawerProps {
   isOpen: boolean;
@@ -48,6 +49,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
   airQuality,
   profile,
 }) => {
+  const { t } = useI18n();
   const [messages, setMessages] = useState<MessageItem[]>([]);
   const [input, setInput] = useState('');
   const [inputError, setInputError] = useState<string | null>(null);
@@ -201,8 +203,8 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
     <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 space-y-3 text-xs">
       <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
         <span className="text-[11px] font-bold text-slate-800 flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5 text-sky-600" />
-          Clean-Air Synthesis
+          <Sparkles className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+          {t('chat.synthesisHeading')}
         </span>
 
         {badgeMode === 'ready' ? (
@@ -272,7 +274,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
                     <ShieldCheck className="w-3.5 h-3.5 text-sky-600 shrink-0 mt-0.5" />
                     <div>
                       <strong className="block text-[10px] uppercase tracking-wider text-sky-700">
-                        Personal Shield
+                        {t('chat.personalShield')}
                       </strong>
                       <span>{rec.personalExposureImpact}</span>
                     </div>
@@ -282,7 +284,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
                     <Leaf className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
                     <div>
                       <strong className="block text-[10px] uppercase tracking-wider text-emerald-700">
-                        Community Impact
+                        {t('chat.communityImpact')}
                       </strong>
                       <span>{rec.communityImpact}</span>
                     </div>
@@ -297,8 +299,8 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
       {struct.precautions && struct.precautions.length > 0 && (
         <div className="p-2.5 rounded-xl bg-amber-50/80 border border-amber-200/80 text-[11px] text-amber-950 space-y-1">
           <div className="flex items-center gap-1.5 font-bold text-amber-900">
-            <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
-            <span>Safety Precautions &amp; Medical Boundary</span>
+            <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+            <span>{t('chat.safetyBoundary')}</span>
           </div>
           <ul className="list-disc list-inside space-y-0.5 text-amber-900/90">
             {struct.precautions.map((p, pIdx) => (
@@ -363,11 +365,11 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-sm font-bold text-slate-900 truncate">BreatheWise Clean-Air Advisor</h3>
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                <h3 className="text-sm font-bold text-slate-900 truncate">{t('chat.title')}</h3>
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" aria-hidden="true" />
               </div>
               <p className="text-[11px] text-slate-500 truncate">
-                Grounded with {activeCity} • PM2.5: {livePm25 !== null ? `${livePm25} µg/m³` : 'Unavailable'}
+                Grounded with {activeCity} • PM2.5: {livePm25 !== null ? `${livePm25} µg/m³` : t('aqi.unavailable')}
               </p>
             </div>
           </div>
@@ -375,7 +377,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
             type="button"
             onClick={onClose}
             className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/50 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-            aria-label="Close advisor drawer"
+            aria-label={t('chat.closeAria')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -384,8 +386,8 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
         {/* External AI & Privacy Disclosure */}
         <div className="px-3.5 py-2 bg-sky-50/90 border-b border-sky-200/70 text-[11px] text-sky-950 flex items-start gap-2">
           <AlertCircle className="w-3.5 h-3.5 text-sky-600 shrink-0 mt-0.5" />
-          <span>
-            Common questions are answered locally using BreatheWise rules (no AI call). Complex questions send only your city, current pollutant estimate, and question-relevant household flags to Google Gemini.
+          <span className="break-words">
+            {t('chat.disclosure')}
           </span>
         </div>
 
@@ -467,7 +469,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
         {/* Quick Prompts Bar */}
         <div className="p-3 border-t border-slate-100 bg-slate-50/70">
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5 flex items-center gap-1">
-            <Sparkles className="w-3 h-3 text-sky-500" /> Suggested Inquiries:
+            <Sparkles className="w-3 h-3 text-sky-500" /> {t('chat.suggestedInquiries')}
           </span>
           <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
             {QUICK_PROMPTS.map((prompt, idx) => (
@@ -476,7 +478,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
                 key={idx}
                 onClick={() => handleSend(prompt)}
                 disabled={loading}
-                className="text-[11px] bg-white border border-slate-200 hover:border-sky-300 hover:text-sky-700 text-slate-600 px-2.5 py-1 rounded-lg whitespace-nowrap transition-colors shadow-2xs disabled:opacity-50"
+                className="text-[11px] bg-white border border-slate-200 hover:border-sky-300 hover:text-sky-700 text-slate-600 px-2.5 py-1 rounded-lg whitespace-nowrap transition-colors shadow-2xs disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               >
                 {prompt}
               </button>
@@ -487,7 +489,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
         {/* Input Bar */}
         <div className="p-3 border-t border-slate-200 bg-white">
           {inputError && (
-            <p className="text-[11px] text-rose-600 font-medium mb-1.5">{inputError}</p>
+            <p role="alert" className="text-[11px] text-rose-600 font-medium mb-1.5">{inputError}</p>
           )}
           <form
             onSubmit={(e) => {
@@ -497,14 +499,19 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
             className="flex items-center gap-2"
           >
             <div className="relative flex-1">
+              <label htmlFor="advisor-chat-input" className="sr-only">
+                {t('chat.inputLabel')}
+              </label>
               <input
+                id="advisor-chat-input"
                 type="text"
                 value={input}
                 onChange={(e) => {
                   setInput(e.target.value);
                   if (inputError) setInputError(null);
                 }}
-                placeholder="Ask about outdoor risks, purifiers, commutes, or masks..."
+                placeholder={t('chat.inputPlaceholder')}
+                aria-label={t('chat.inputLabel')}
                 className="w-full text-xs px-3.5 py-2.5 pr-14 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
               />
               {input.length > 0 && (
@@ -521,16 +528,17 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
             <button
               type="submit"
               disabled={!input.trim() || loading}
-              className="p-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-teal-600 text-white font-bold disabled:opacity-50 hover:from-sky-700 hover:to-teal-700 transition-all shadow-sm"
-              title="Send message"
+              aria-label={t('chat.sendTitle')}
+              className="p-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-teal-600 text-white font-bold disabled:opacity-50 hover:from-sky-700 hover:to-teal-700 transition-all shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              title={t('chat.sendTitle')}
             >
               <Send className="w-4 h-4" />
             </button>
           </form>
 
-          <p className="text-[10px] text-slate-400 mt-2 text-center flex items-center justify-center gap-1">
-            <AlertCircle className="w-3 h-3 text-slate-400" />
-            Environmental exposure guidance only. Not a medical diagnosis or treatment plan.
+          <p className="text-[10px] text-slate-400 mt-2 text-center flex items-center justify-center gap-1 break-words">
+            <AlertCircle className="w-3 h-3 text-slate-400 shrink-0" />
+            <span>{t('chat.footerMedical')}</span>
           </p>
         </div>
       </div>

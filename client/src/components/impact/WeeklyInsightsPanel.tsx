@@ -22,6 +22,7 @@ import {
   buildWeeklyHistoryCsv,
 } from '../../utils/weeklyInsights';
 import { Card } from '../common/Card';
+import { useI18n } from '../../i18n/I18nContext';
 
 interface WeeklyInsightsPanelProps {
   logs: ImpactActionLog[];
@@ -34,6 +35,7 @@ export const WeeklyInsightsPanel: React.FC<WeeklyInsightsPanelProps> = ({
   refreshToken,
   onHistoryCleared,
 }) => {
+  const { t } = useI18n();
   const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [localClearCounter, setLocalClearCounter] = useState(0);
@@ -97,12 +99,12 @@ export const WeeklyInsightsPanel: React.FC<WeeklyInsightsPanelProps> = ({
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-sm font-bold text-slate-900">Weekly Clean-Air Insights (Last 7 Days)</h3>
+              <h3 className="text-sm font-bold text-slate-900 break-words">{t('weekly.title')}</h3>
               <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
-                {WEEKLY_HISTORY_RETENTION_DAYS}-day bounded local history
+                {t('weekly.retentionBadge', { days: WEEKLY_HISTORY_RETENTION_DAYS })}
               </span>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 mt-0.5 break-words">
               Aggregates locally saved Open-Meteo model snapshots and recorded precautions ({currentWeek.startDateKey} to{' '}
               {currentWeek.endDateKey})
             </p>
@@ -115,8 +117,8 @@ export const WeeklyInsightsPanel: React.FC<WeeklyInsightsPanelProps> = ({
             onClick={handleExportCsv}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-xs shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
           >
-            <Download className="w-3.5 h-3.5 text-sky-600" />
-            <span>Export CSV</span>
+            <Download className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+            <span>{t('weekly.exportCsv')}</span>
           </button>
 
           {!confirmDeleteOpen ? (
@@ -125,25 +127,25 @@ export const WeeklyInsightsPanel: React.FC<WeeklyInsightsPanelProps> = ({
               onClick={() => setConfirmDeleteOpen(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-rose-200 text-rose-700 hover:bg-rose-50 font-semibold text-xs shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
             >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Delete Local History</span>
+              <Trash2 className="w-3.5 h-3.5 shrink-0" />
+              <span>{t('weekly.deleteHistory')}</span>
             </button>
           ) : (
-            <div className="inline-flex items-center gap-1.5 bg-rose-50 border border-rose-200 px-2 py-1 rounded-xl text-[11px]">
-              <span className="font-semibold text-rose-900">Erase stored history?</span>
+            <div className="inline-flex items-center flex-wrap gap-1.5 bg-rose-50 border border-rose-200 px-2 py-1 rounded-xl text-[11px]">
+              <span className="font-semibold text-rose-900">{t('weekly.confirmErase')}</span>
               <button
                 type="button"
                 onClick={handleConfirmDeleteHistory}
-                className="px-2 py-0.5 rounded-lg bg-rose-600 text-white font-bold hover:bg-rose-700"
+                className="px-2 py-0.5 rounded-lg bg-rose-600 text-white font-bold hover:bg-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
               >
-                Confirm Delete
+                {t('weekly.confirmDelete')}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmDeleteOpen(false)}
-                className="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-slate-600 font-semibold"
+                className="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-slate-600 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               >
-                Cancel
+                {t('impact.cancel')}
               </button>
             </div>
           )}
@@ -152,9 +154,9 @@ export const WeeklyInsightsPanel: React.FC<WeeklyInsightsPanelProps> = ({
 
       {/* 5-Tile Dual-Ledger & 7-Day Activity Summary */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-xs">
-        <div className="p-3 rounded-xl bg-sky-50/60 border border-sky-200/70 space-y-0.5">
+        <div className="p-3 rounded-xl bg-sky-50/60 border border-sky-200/70 space-y-0.5 min-w-0">
           <span className="text-[10px] font-bold uppercase tracking-wider text-sky-800 flex items-center gap-1">
-            <ShieldCheck className="w-3 h-3" /> Personal Shield (7d)
+            <ShieldCheck className="w-3 h-3 shrink-0" /> <span className="break-words">{t('weekly.personal7d')}</span>
           </span>
           <span className="text-lg font-black text-slate-900 block">{currentWeek.completedPersonalCount}</span>
           <span className="text-[10px] text-slate-500 block">
@@ -162,9 +164,9 @@ export const WeeklyInsightsPanel: React.FC<WeeklyInsightsPanelProps> = ({
           </span>
         </div>
 
-        <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/70 space-y-0.5">
+        <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/70 space-y-0.5 min-w-0">
           <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1">
-            <Leaf className="w-3 h-3" /> Emission Choices (7d)
+            <Leaf className="w-3 h-3 shrink-0" /> <span className="break-words">{t('weekly.emission7d')}</span>
           </span>
           <span className="text-lg font-black text-slate-900 block">{currentWeek.completedCommunityCount}</span>
           <span className="text-[10px] text-slate-500 block">
@@ -172,9 +174,9 @@ export const WeeklyInsightsPanel: React.FC<WeeklyInsightsPanelProps> = ({
           </span>
         </div>
 
-        <div className="p-3 rounded-xl bg-teal-50/60 border border-teal-200/70 space-y-0.5">
+        <div className="p-3 rounded-xl bg-teal-50/60 border border-teal-200/70 space-y-0.5 min-w-0">
           <span className="text-[10px] font-bold uppercase tracking-wider text-teal-800 flex items-center gap-1">
-            <CheckSquare className="w-3 h-3" /> Checklists (7d)
+            <CheckSquare className="w-3 h-3 shrink-0" /> <span className="break-words">{t('weekly.checklists7d')}</span>
           </span>
           <span className="text-lg font-black text-slate-900 block">{currentWeek.checklistCompletionsCount}</span>
           <span className="text-[10px] text-slate-500 block">
@@ -182,17 +184,17 @@ export const WeeklyInsightsPanel: React.FC<WeeklyInsightsPanelProps> = ({
           </span>
         </div>
 
-        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 space-y-0.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
-            Active Days
+        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 space-y-0.5 min-w-0">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block break-words">
+            {t('weekly.activeDays')}
           </span>
           <span className="text-lg font-black text-slate-900 block">{currentWeek.activeDaysCount} / 7</span>
           <span className="text-[10px] text-slate-500 block">days with actions ticked</span>
         </div>
 
-        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 space-y-0.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
-            Recorded AQ Days
+        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 space-y-0.5 min-w-0">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block break-words">
+            {t('weekly.recordedDays')}
           </span>
           <span className="text-lg font-black text-slate-900 block">{currentWeek.recordedObservationDays} / 7</span>
           <span className="text-[10px] text-slate-500 block">
@@ -224,7 +226,7 @@ export const WeeklyInsightsPanel: React.FC<WeeklyInsightsPanelProps> = ({
                 <strong>{inspectedDay.totalCompletedPrecautions}</strong>
               </span>
             )}
-            <span className="text-[11px] text-slate-400">Select a day bar to inspect</span>
+            <span className="text-[11px] text-slate-400">{t('weekly.selectDayHint')}</span>
           </div>
         )}
 
@@ -282,8 +284,8 @@ export const WeeklyInsightsPanel: React.FC<WeeklyInsightsPanelProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
         <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 space-y-2">
           <div className="flex items-center gap-1.5 font-bold text-slate-800">
-            <TrendingUp className="w-3.5 h-3.5 text-sky-600" />
-            <span>Week-over-Week Comparison</span>
+            <TrendingUp className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+            <span>{t('weekly.wowTitle')}</span>
           </div>
           <p className="text-slate-700 leading-relaxed">{insights.pollutionComparison.summary}</p>
           <p className="text-slate-600 leading-relaxed">{insights.precautionComparison.summary}</p>
@@ -297,8 +299,8 @@ export const WeeklyInsightsPanel: React.FC<WeeklyInsightsPanelProps> = ({
 
         <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 space-y-2">
           <div className="flex items-center gap-1.5 font-bold text-slate-800">
-            <Lightbulb className="w-3.5 h-3.5 text-amber-600" />
-            <span>Actionable Tracking Suggestions</span>
+            <Lightbulb className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+            <span>{t('weekly.tipsTitle')}</span>
           </div>
           <ul className="list-disc list-inside space-y-1 text-slate-700 leading-relaxed">
             {insights.suggestions.map((tip, idx) => (

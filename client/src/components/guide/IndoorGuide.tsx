@@ -19,6 +19,7 @@ import { HouseholdProfile } from '../../types/profile';
 import { AirQualityData } from '../../types/airQuality';
 import { getGuideAcknowledged, toggleGuideAcknowledged } from '../../services/storage';
 import { buildVentilationPlan } from '../../utils/ventilationPlanner';
+import { useI18n } from '../../i18n/I18nContext';
 
 interface IndoorGuideProps {
   profile?: HouseholdProfile;
@@ -35,6 +36,7 @@ interface GuideCard {
 }
 
 export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality, onAcknowledgementsChange }) => {
+  const { t } = useI18n();
   const [acknowledged, setAcknowledged] = useState<Record<string, boolean>>(() => getGuideAcknowledged());
 
   const handleToggleAck = (id: string) => {
@@ -60,11 +62,11 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality, o
       id: 'ventilation',
       urgency: ventilationPlan.status === 'no_suitable_window' ? 'critical' : 'high',
       icon: <Wind className="w-4 h-4 text-teal-600" />,
-      title: '1. Forecast-Driven Ventilation & Airing Rules',
+      title: t('guide.card1Title'),
       content: (
         <div className="space-y-3 text-xs text-slate-600">
-          <p className="leading-relaxed">
-            Time routine outdoor airing to lower-pollution periods in your hourly forecast rather than assuming a fixed clock hour. Do not seal occupied rooms indefinitely, and manage cooking/smoke plumes separately with immediate local exhaust.
+          <p className="leading-relaxed break-words">
+            {t('guide.card1Intro')}
           </p>
 
           <div
@@ -75,17 +77,17 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality, o
             }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <strong className="font-bold">{ventilationPlan.headline}</strong>
+              <strong className="font-bold break-words">{ventilationPlan.headline}</strong>
               {ventilationPlan.windowLabel && (
                 <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-white/80 border border-current/20">
                   {ventilationPlan.windowLabel}
                 </span>
               )}
             </div>
-            <p className="text-[11px] font-semibold">{ventilationPlan.concentrationSummary}</p>
-            <p className="leading-relaxed">{ventilationPlan.explanation}</p>
+            <p className="text-[11px] font-semibold break-words">{ventilationPlan.concentrationSummary}</p>
+            <p className="leading-relaxed break-words">{ventilationPlan.explanation}</p>
             {ventilationPlan.warning && (
-              <p className="font-semibold text-rose-900 bg-rose-50/90 border border-rose-200 rounded-lg p-2">
+              <p className="font-semibold text-rose-900 bg-rose-50/90 border border-rose-200 rounded-lg p-2 break-words">
                 {ventilationPlan.warning}
               </p>
             )}
@@ -93,12 +95,12 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality, o
 
           <div className="space-y-2">
             <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
-              <strong className="text-slate-900 block mb-0.5">Routine Outdoor-Air Exchange:</strong>
-              <span>{ventilationPlan.routineVentilationGuidance}</span>
+              <strong className="text-slate-900 block mb-0.5">{t('guide.card1RoutineLabel')}</strong>
+              <span className="break-words">{ventilationPlan.routineVentilationGuidance}</span>
             </div>
             <div className="p-2.5 rounded-xl bg-amber-50/60 border border-amber-200/70 text-amber-950">
-              <strong className="block mb-0.5">Source-Control Exhaust (Immediate Need):</strong>
-              <span>{ventilationPlan.sourceControlGuidance}</span>
+              <strong className="block mb-0.5">{t('guide.card1SourceLabel')}</strong>
+              <span className="break-words">{ventilationPlan.sourceControlGuidance}</span>
             </div>
           </div>
 
@@ -110,7 +112,7 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality, o
       id: 'source-control',
       urgency: indoorSmokeUrgent ? 'critical' : 'high',
       icon: <Ban className="w-4 h-4 text-rose-600" />,
-      title: '2. Indoor Smoke Source Control',
+      title: t('guide.card2Title'),
       content: (
         <div className="space-y-3 text-xs text-slate-600">
           {indoorSmokeUrgent && (
@@ -151,7 +153,7 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality, o
       id: 'damp-dusting',
       urgency: 'medium',
       icon: <Droplets className="w-4 h-4 text-sky-600" />,
-      title: '3. Damp Dusting to Remove Settled PM',
+      title: t('guide.card3Title'),
       content: (
         <div className="space-y-3 text-xs text-slate-600">
           <p className="leading-relaxed">
@@ -171,7 +173,7 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality, o
       id: 'kitchen-exhaust',
       urgency: 'high',
       icon: <Flame className="w-4 h-4 text-amber-600" />,
-      title: '4. Controlling Cooking Combustion',
+      title: t('guide.card4Title'),
       content: (
         <div className="space-y-3 text-xs text-slate-600">
           <p className="leading-relaxed">
@@ -201,7 +203,7 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality, o
       id: 'hepa-sizing',
       urgency: 'high',
       icon: <ShieldCheck className="w-4 h-4 text-sky-600" />,
-      title: '5. HEPA Air Purifier Sizing & Placement',
+      title: t('guide.card5Title'),
       content: (
         <div className="space-y-3 text-xs text-slate-600">
           <p className="leading-relaxed">
@@ -237,7 +239,7 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality, o
       id: 'corsi-box',
       urgency: 'low',
       icon: <Box className="w-4 h-4 text-purple-600" />,
-      title: '6. Budget Alternative: DIY Corsi-Rosenthal Box',
+      title: t('guide.card6Title'),
       content: (
         <div className="space-y-3 text-xs text-slate-600">
           <p className="leading-relaxed">
@@ -268,10 +270,10 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality, o
   };
 
   const urgencyLabels: Record<GuideCard['urgency'], string> = {
-    critical: 'Critical',
-    high: 'High Priority',
-    medium: 'Important',
-    low: 'Helpful',
+    critical: t('guide.urgency.critical'),
+    high: t('guide.urgency.high'),
+    medium: t('guide.urgency.medium'),
+    low: t('guide.urgency.low'),
   };
 
   const urgencyBadgeBg: Record<GuideCard['urgency'], string> = {
@@ -287,18 +289,18 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality, o
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 pb-4">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <BookOpen className="w-5 h-5 text-sky-600" />
-            Evidence-Based Indoor Clean-Air Guide
+            <BookOpen className="w-5 h-5 text-sky-600 shrink-0" />
+            <span className="break-words">{t('guide.title')}</span>
           </h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Indoor air can be 2–5× more polluted than outdoor air if poorly managed during winter smog events.
+          <p className="text-xs text-slate-500 mt-1 break-words">
+            {t('guide.subtitle')}
           </p>
         </div>
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl">
-          <CheckCircle2 className="w-4 h-4 text-teal-600" />
-          <span>{ackCount} / {guideCards.length} actions applied</span>
+        <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl shrink-0 self-start sm:self-auto">
+          <CheckCircle2 className="w-4 h-4 text-teal-600 shrink-0" />
+          <span>{t('guide.actionsApplied', { done: ackCount, total: guideCards.length })}</span>
         </div>
       </div>
 
@@ -309,37 +311,37 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality, o
             <AlertOctagon className="w-6 h-6" />
           </div>
           <div className="space-y-2 min-w-0 flex-1">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-rose-200 text-rose-900">
-                Scientific Myth-Buster &amp; Safety Warning
+                {t('guide.mythBadge')}
               </span>
             </div>
-            <h3 className="text-base font-bold text-rose-950">
-              Indoor Plants Are NOT a Substitute for Real Air Filtration
+            <h3 className="text-base font-bold text-rose-950 break-words">
+              {t('guide.mythTitle')}
             </h3>
-            <p className="text-xs text-rose-900/90 leading-relaxed">
-              A widespread myth suggests that keeping snake plants, areca palms, or money plants inside will clean winter smog.{' '}
-              <strong>Empirical scientific consensus from environmental engineers and building scientists conclusively proves otherwise:</strong>
+            <p className="text-xs text-rose-900/90 leading-relaxed break-words">
+              {t('guide.mythIntro')}{' '}
+              <strong>{t('guide.mythConsensus')}</strong>
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 text-xs text-rose-950">
-              <div className="flex items-start gap-2 bg-white/80 p-2.5 rounded-xl border border-rose-200">
+              <div className="flex items-start gap-2 bg-white/80 p-2.5 rounded-xl border border-rose-200 min-w-0">
                 <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                <span>
-                  <strong>The NASA Study Myth:</strong> The 1989 NASA study was conducted inside tiny, sealed airtight chambers on gaseous VOCs (benzene), not in open living rooms with fine particulates (PM2.5).
+                <span className="break-words">
+                  <strong>{t('guide.mythNasaTitle')}</strong> {t('guide.mythNasaBody')}
                 </span>
               </div>
-              <div className="flex items-start gap-2 bg-white/80 p-2.5 rounded-xl border border-rose-200">
+              <div className="flex items-start gap-2 bg-white/80 p-2.5 rounded-xl border border-rose-200 min-w-0">
                 <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                <span>
-                  <strong>Volume Inadequacy:</strong> You would need 10 to 100 plants per square metre to match the CADR of a single standard HEPA purifier.
+                <span className="break-words">
+                  <strong>{t('guide.mythVolTitle')}</strong> {t('guide.mythVolBody')}
                 </span>
               </div>
             </div>
-            <div className="pt-1 text-[11px] text-rose-800 font-semibold flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              <span>Standard Rule: Appreciate plants for greenery, but rely on certified HEPA filtration to extract toxic PM2.5.</span>
+            <div className="pt-1 text-[11px] text-rose-800 font-semibold flex items-start gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              <span className="break-words">{t('guide.mythRule')}</span>
             </div>
-            <p className="text-[10px] text-rose-700">Source: Waring et al. (2019), <em>Nature Human Behaviour</em> — Potted plants do not improve indoor air quality measurably in real rooms.</p>
+            <p className="text-[10px] text-rose-700 break-words">{t('guide.mythSource')}</p>
           </div>
         </div>
       </Card>
@@ -351,12 +353,12 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality, o
           return (
             <Card
               key={card.id}
-              className={`space-y-3 border-t-4 ${urgencyColors[card.urgency]} transition-opacity ${isAcked ? 'opacity-70' : ''}`}
+              className={`space-y-3 border-t-4 ${urgencyColors[card.urgency]} transition-opacity ${isAcked ? 'opacity-70' : ''} min-w-0`}
             >
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                <div className="flex items-center gap-2 text-slate-900 font-bold text-sm min-w-0">
                   {card.icon}
-                  <h3>{card.title}</h3>
+                  <h3 className="break-words">{card.title}</h3>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${urgencyBadgeBg[card.urgency]}`}>
@@ -379,13 +381,13 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality, o
                 {isAcked ? (
                   <>
                     <CheckSquare className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>Applied &amp; Understood</span>
+                    <span>{t('guide.applied')}</span>
                     <Trash2 className="w-3.5 h-3.5 ml-auto text-slate-400 hover:text-rose-500" />
                   </>
                 ) : (
                   <>
                     <Square className="w-4 h-4 text-slate-400 shrink-0" />
-                    <span>Mark as Applied / Understood</span>
+                    <span>{t('guide.markApplied')}</span>
                   </>
                 )}
               </button>
@@ -394,8 +396,8 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality, o
         })}
       </div>
 
-      <p className="text-[11px] text-slate-400 text-center">
-        Guide acknowledgements are saved in your browser. This guide provides general environmental health information, not medical advice.
+      <p className="text-[11px] text-slate-400 text-center break-words">
+        {t('guide.footer')}
       </p>
     </div>
   );

@@ -25,6 +25,9 @@ const TIME_HHMM_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const DAILY_AQ_HISTORY_KEY = 'bw_daily_aq_history_v1';
 export const WEEKLY_HISTORY_RETENTION_DAYS = 30;
+export const LANGUAGE_STORAGE_KEY = 'bw_language_v1';
+
+export type StoredLanguage = 'en' | 'hi' | 'mr';
 
 export function formatLocalDateKey(date: Date = new Date()): string {
   const year = date.getFullYear();
@@ -932,5 +935,29 @@ export function saveStoredAlertCooldowns(map: Record<string, number>, nowMs: num
     localStorage.setItem(ALERT_COOLDOWNS_KEY, JSON.stringify(pruned));
   } catch (e) {
     console.error('Error saving alert cooldowns', e);
+  }
+}
+
+// --- Display Language Preference ---
+const SUPPORTED_LANGUAGES = new Set<StoredLanguage>(['en', 'hi', 'mr']);
+
+export function getStoredLanguage(): StoredLanguage {
+  try {
+    const raw = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    if (typeof raw === 'string' && SUPPORTED_LANGUAGES.has(raw as StoredLanguage)) {
+      return raw as StoredLanguage;
+    }
+    return 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+export function saveStoredLanguage(lang: StoredLanguage): void {
+  try {
+    const valid: StoredLanguage = SUPPORTED_LANGUAGES.has(lang) ? lang : 'en';
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, valid);
+  } catch (e) {
+    console.error('Error saving display language preference', e);
   }
 }

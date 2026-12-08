@@ -15,6 +15,7 @@ import { ImpactActionLog, ImpactCategory } from '../../types/impact';
 import { addImpactLog, clearImpactLogs, computeImpactSummary, toggleImpactLogCompleted } from '../../services/storage';
 import { Card } from '../common/Card';
 import { WeeklyInsightsPanel } from './WeeklyInsightsPanel';
+import { useI18n } from '../../i18n/I18nContext';
 
 interface ImpactTrackerProps {
   logs: ImpactActionLog[];
@@ -29,6 +30,7 @@ export const ImpactTracker: React.FC<ImpactTrackerProps> = ({
   airQualityFetchedAt,
   onHistoryCleared,
 }) => {
+  const { t } = useI18n();
   const [showModal, setShowModal] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<ImpactCategory>('personal_exposure_reduction');
   const [actionTitle, setActionTitle] = useState('');
@@ -146,30 +148,33 @@ export const ImpactTracker: React.FC<ImpactTrackerProps> = ({
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 pb-4">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <BarChart3 className="w-5 h-5 text-sky-600" />
-            Clean-Air Impact &amp; Exposure Tracker
+            <BarChart3 className="w-5 h-5 text-sky-600 shrink-0" />
+            <span className="break-words">{t('impact.title')}</span>
           </h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Tracking what you do to protect your family's lungs versus what you do to prevent adding emissions to your city.
+          <p className="text-xs text-slate-500 mt-1 break-words">
+            {t('impact.subtitle')}
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
+            type="button"
             onClick={() => setShowModal(true)}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-600 to-teal-600 text-white font-bold text-xs shadow-md shadow-sky-600/20 hover:from-sky-700 hover:to-teal-700 transition-all"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-600 to-teal-600 text-white font-bold text-xs shadow-md shadow-sky-600/20 hover:from-sky-700 hover:to-teal-700 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
           >
-            <Plus className="w-4 h-4" />
-            <span>Log Daily Action</span>
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>{t('impact.logAction')}</span>
           </button>
 
           {logs.length > 0 && (
             <button
+              type="button"
               onClick={handleClear}
-              className="p-2 rounded-xl border border-slate-200 text-slate-500 hover:text-rose-600 hover:border-rose-200 transition-colors"
-              title="Clear all logs"
+              aria-label={t('impact.clearLogsTitle')}
+              className="p-2 rounded-xl border border-slate-200 text-slate-500 hover:text-rose-600 hover:border-rose-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+              title={t('impact.clearLogsTitle')}
             >
               <Trash2 className="w-4 h-4" />
             </button>
@@ -180,46 +185,44 @@ export const ImpactTracker: React.FC<ImpactTrackerProps> = ({
       {/* Crucial Scientific Distinction Banner */}
       <div className="p-3.5 bg-sky-50/80 border border-sky-200/70 rounded-2xl text-xs text-sky-950 flex items-start gap-3">
         <Info className="w-5 h-5 text-sky-600 shrink-0 mt-0.5" />
-        <div className="space-y-1">
-          <strong className="font-bold">Essential Environmental Science Principle:</strong>
-          <p className="leading-relaxed">
-            Personal protective equipment (like wearing an N95 mask or operating a room HEPA purifier) filters the air entering your personal
-            airways, but <strong>does not reduce the ambient outdoor smog</strong> of your city. BreatheWise maintains two independent ledgers
-            to avoid false claims. Numeric estimates show documented assumptions and sources where available.
+        <div className="space-y-1 min-w-0">
+          <strong className="font-bold">{t('impact.principleTitle')}</strong>
+          <p className="leading-relaxed break-words">
+            {t('impact.principleBody')}
           </p>
         </div>
       </div>
 
       {/* Summary KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm space-y-1">
-          <span className="text-[11px] font-semibold text-sky-700 uppercase tracking-wider block">Personal Shield</span>
+        <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm space-y-1 min-w-0">
+          <span className="text-[11px] font-semibold text-sky-700 uppercase tracking-wider block break-words">{t('impact.kpiPersonal')}</span>
           <span className="text-2xl font-black text-slate-900">{summary.exposureAvoidedEvents}</span>
-          <span className="text-[11px] text-slate-500 block">protective actions logged</span>
+          <span className="text-[11px] text-slate-500 block break-words">{t('impact.kpiPersonalSub')}</span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm space-y-1">
-          <span className="text-[11px] font-semibold text-teal-700 uppercase tracking-wider block">N95 Hours</span>
+        <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm space-y-1 min-w-0">
+          <span className="text-[11px] font-semibold text-teal-700 uppercase tracking-wider block break-words">{t('impact.kpiN95')}</span>
           <span className="text-2xl font-black text-slate-900">{summary.n95HoursLogged} hrs</span>
-          <span className="text-[11px] text-slate-500 block">est. high-filtration time</span>
+          <span className="text-[11px] text-slate-500 block break-words">{t('impact.kpiN95Sub')}</span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm space-y-1">
-          <span className="text-[11px] font-semibold text-purple-700 uppercase tracking-wider block">Purifier Hours</span>
+        <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm space-y-1 min-w-0">
+          <span className="text-[11px] font-semibold text-purple-700 uppercase tracking-wider block break-words">{t('impact.kpiPurifier')}</span>
           <span className="text-2xl font-black text-slate-900">{summary.purifierHoursLogged} hrs</span>
-          <span className="text-[11px] text-slate-500 block">filtered indoor air</span>
+          <span className="text-[11px] text-slate-500 block break-words">{t('impact.kpiPurifierSub')}</span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm space-y-1">
-          <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">Emission Actions</span>
+        <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm space-y-1 min-w-0">
+          <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block break-words">{t('impact.kpiEmission')}</span>
           <span className="text-2xl font-black text-slate-900">{summary.emissionsAvoidedEvents}</span>
-          <span className="text-[11px] text-slate-500 block">source-reduction choices</span>
+          <span className="text-[11px] text-slate-500 block break-words">{t('impact.kpiEmissionSub')}</span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-emerald-200/80 shadow-sm space-y-1">
-          <span className="text-[11px] font-semibold text-emerald-800 uppercase tracking-wider block">Completed Today</span>
+        <div className="p-4 rounded-2xl bg-white border border-emerald-200/80 shadow-sm space-y-1 min-w-0">
+          <span className="text-[11px] font-semibold text-emerald-800 uppercase tracking-wider block break-words">{t('impact.kpiCompleted')}</span>
           <span className="text-2xl font-black text-emerald-800">{summary.completedCount}</span>
-          <span className="text-[11px] text-slate-500 block">of {logs.length} actions ticked</span>
+          <span className="text-[11px] text-slate-500 block break-words">{t('impact.kpiCompletedSub', { count: logs.length })}</span>
         </div>
       </div>
 
@@ -236,24 +239,24 @@ export const ImpactTracker: React.FC<ImpactTrackerProps> = ({
       {/* Two Column Comparative Ledger */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Column A: Personal Exposure Shield */}
-        <Card className="space-y-4 border-t-4 border-t-sky-500">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-sky-600" />
-              <h3 className="text-sm font-bold text-slate-900">A. Personal Exposure Reductions</h3>
+        <Card className="space-y-4 border-t-4 border-t-sky-500 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <ShieldCheck className="w-5 h-5 text-sky-600 shrink-0" />
+              <h3 className="text-sm font-bold text-slate-900 break-words">{t('impact.ledgerATitle')}</h3>
             </div>
-            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200">
-              {personalLogs.length} Actions
+            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 shrink-0">
+              {t('impact.actionsCount', { count: personalLogs.length })}
             </span>
           </div>
 
-          <p className="text-xs text-slate-500">
-            Actions that physically barricade toxic fine particulates from reaching your family's lungs. These do NOT clean the outdoor city air.
+          <p className="text-xs text-slate-500 break-words">
+            {t('impact.ledgerADesc')}
           </p>
 
           <div className="space-y-2.5">
             {personalLogs.length === 0 ? (
-              <p className="text-xs text-slate-400 italic py-4 text-center">No personal exposure actions logged yet.</p>
+              <p className="text-xs text-slate-400 italic py-4 text-center">{t('impact.ledgerAEmpty')}</p>
             ) : (
               personalLogs.map((log) =>
                 renderLog(log, 'text-sky-700', <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />)
@@ -263,24 +266,24 @@ export const ImpactTracker: React.FC<ImpactTrackerProps> = ({
         </Card>
 
         {/* Column B: Community Emission Reductions */}
-        <Card className="space-y-4 border-t-4 border-t-emerald-500">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-            <div className="flex items-center gap-2">
-              <Leaf className="w-5 h-5 text-emerald-600" />
-              <h3 className="text-sm font-bold text-slate-900">B. Community Emission Reductions</h3>
+        <Card className="space-y-4 border-t-4 border-t-emerald-500 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <Leaf className="w-5 h-5 text-emerald-600 shrink-0" />
+              <h3 className="text-sm font-bold text-slate-900 break-words">{t('impact.ledgerBTitle')}</h3>
             </div>
-            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-              {emissionLogs.length} Actions
+            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+              {t('impact.actionsCount', { count: emissionLogs.length })}
             </span>
           </div>
 
-          <p className="text-xs text-slate-500">
-            Actions that directly prevent primary pollutants from entering the neighbourhood airshed — these affect the shared outdoor environment.
+          <p className="text-xs text-slate-500 break-words">
+            {t('impact.ledgerBDesc')}
           </p>
 
           <div className="space-y-2.5">
             {emissionLogs.length === 0 ? (
-              <p className="text-xs text-slate-400 italic py-4 text-center">No community emission actions logged yet.</p>
+              <p className="text-xs text-slate-400 italic py-4 text-center">{t('impact.ledgerBEmpty')}</p>
             ) : (
               emissionLogs.map((log) =>
                 renderLog(log, 'text-emerald-700', <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />)
@@ -296,48 +299,53 @@ export const ImpactTracker: React.FC<ImpactTrackerProps> = ({
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="Log Clean-Air Action"
+          aria-label={t('impact.modalTitle')}
           onClick={(e) => {
             if (e.target === e.currentTarget) setShowModal(false);
           }}
         >
           <div className="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 animate-scaleUp">
-            <h3 className="text-base font-bold text-slate-900">Log Clean-Air Action</h3>
+            <h3 className="text-base font-bold text-slate-900">{t('impact.modalTitle')}</h3>
 
             <form onSubmit={handleAddAction} className="space-y-4">
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1.5">Action Category</label>
+                <span className="text-xs font-semibold text-slate-700 block mb-1.5">{t('impact.modalCategory')}</span>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <button
                     type="button"
+                    aria-pressed={selectedCategory === 'personal_exposure_reduction'}
                     onClick={() => setSelectedCategory('personal_exposure_reduction')}
-                    className={`p-2.5 rounded-xl border text-left font-semibold transition-all ${
+                    className={`p-2.5 rounded-xl border text-left font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                       selectedCategory === 'personal_exposure_reduction'
                         ? 'bg-sky-50 border-sky-300 text-sky-800'
                         : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                     }`}
                   >
-                    🛡️ A. Personal Shield
-                    <span className="block font-normal text-[11px] mt-0.5 opacity-70">Filters your lungs</span>
+                    🛡️ {t('impact.modalPersonalOpt')}
+                    <span className="block font-normal text-[11px] mt-0.5 opacity-70">{t('impact.modalPersonalSub')}</span>
                   </button>
                   <button
                     type="button"
+                    aria-pressed={selectedCategory === 'community_emission_reduction'}
                     onClick={() => setSelectedCategory('community_emission_reduction')}
-                    className={`p-2.5 rounded-xl border text-left font-semibold transition-all ${
+                    className={`p-2.5 rounded-xl border text-left font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
                       selectedCategory === 'community_emission_reduction'
                         ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
                         : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                     }`}
                   >
-                    🌱 B. Emission Reduction
-                    <span className="block font-normal text-[11px] mt-0.5 opacity-70">Stops pollution at source</span>
+                    🌱 {t('impact.modalEmissionOpt')}
+                    <span className="block font-normal text-[11px] mt-0.5 opacity-70">{t('impact.modalEmissionSub')}</span>
                   </button>
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">Action Title</label>
+                <label htmlFor="impact-action-title" className="text-xs font-semibold text-slate-700 block mb-1">
+                  {t('impact.modalTitleLabel')}
+                </label>
                 <input
+                  id="impact-action-title"
                   type="text"
                   required
                   placeholder={
@@ -352,8 +360,11 @@ export const ImpactTracker: React.FC<ImpactTrackerProps> = ({
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">Details / Context</label>
+                <label htmlFor="impact-action-desc" className="text-xs font-semibold text-slate-700 block mb-1">
+                  {t('impact.modalDetailsLabel')}
+                </label>
                 <input
+                  id="impact-action-desc"
                   type="text"
                   placeholder="e.g., Maintained tight nose clip seal throughout rush hour"
                   value={actionDesc}
@@ -363,11 +374,12 @@ export const ImpactTracker: React.FC<ImpactTrackerProps> = ({
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
-                  Estimated Benefit Metric{' '}
+                <label htmlFor="impact-metric-estimate" className="text-xs font-semibold text-slate-700 block mb-1">
+                  {t('impact.modalMetricLabel')}{' '}
                   <span className="font-normal text-slate-400">(optional — cite source if entering a number)</span>
                 </label>
                 <input
+                  id="impact-metric-estimate"
                   type="text"
                   placeholder={
                     selectedCategory === 'personal_exposure_reduction'
@@ -387,15 +399,15 @@ export const ImpactTracker: React.FC<ImpactTrackerProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                 >
-                  Cancel
+                  {t('impact.cancel')}
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-sky-600 text-white hover:bg-sky-700 shadow-sm"
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-sky-600 text-white hover:bg-sky-700 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                 >
-                  Save Action
+                  {t('impact.saveAction')}
                 </button>
               </div>
             </form>

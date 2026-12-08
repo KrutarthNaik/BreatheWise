@@ -18,6 +18,7 @@ import {
 } from '../../utils/commutePlanner';
 import { sanitizeHouseholdProfile, saveStoredProfile } from '../../services/storage';
 import { Card } from '../common/Card';
+import { useI18n } from '../../i18n/I18nContext';
 
 interface SmartCommutePlannerProps {
   airQuality?: AirQualityData | null;
@@ -32,6 +33,7 @@ export const SmartCommutePlanner: React.FC<SmartCommutePlannerProps> = ({
   profile,
   onProfileUpdated,
 }) => {
+  const { t } = useI18n();
   const [inspectedWindowId, setInspectedWindowId] = useState<string | null>(null);
 
   const selectedDepartureTime =
@@ -67,22 +69,22 @@ export const SmartCommutePlanner: React.FC<SmartCommutePlannerProps> = ({
   const statusStyle: Record<CommutePlannerStatus, { badge: string; label: string; border: string }> = {
     comparison_ready: {
       badge: 'bg-teal-100 text-teal-900 border-teal-300',
-      label: 'Departure Comparison Ready',
+      label: t('commute.status.comparison_ready'),
       border: 'border-t-4 border-t-sky-500',
     },
     high_pollution_caution: {
       badge: 'bg-amber-100 text-amber-900 border-amber-300',
-      label: 'Elevated Pollution Caution',
+      label: t('commute.status.high_pollution_caution'),
       border: 'border-t-4 border-t-amber-500',
     },
     stale_forecast: {
       badge: 'bg-amber-100 text-amber-900 border-amber-300',
-      label: 'Expired Forecast',
+      label: t('commute.status.stale_forecast'),
       border: 'border-t-4 border-t-amber-500',
     },
     insufficient_forecast: {
       badge: 'bg-slate-100 text-slate-800 border-slate-300',
-      label: 'Insufficient Coverage',
+      label: t('commute.status.insufficient_forecast'),
       border: 'border-t-4 border-t-slate-400',
     },
   };
@@ -107,9 +109,9 @@ export const SmartCommutePlanner: React.FC<SmartCommutePlannerProps> = ({
             <Navigation className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm font-bold text-slate-900">Smart Commute Departure Comparison</h3>
-            <p className="text-[11px] text-slate-500">
-              Compares hourly forecast PM2.5-Time Index across departure windows — no routing or GPS tracking
+            <h3 className="text-sm font-bold text-slate-900 break-words">{t('commute.title')}</h3>
+            <p className="text-[11px] text-slate-500 break-words">
+              {t('commute.subtitle')}
             </p>
           </div>
         </div>
@@ -120,7 +122,7 @@ export const SmartCommutePlanner: React.FC<SmartCommutePlannerProps> = ({
           </span>
           {plan.isVulnerableHousehold && (
             <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-rose-50 text-rose-800 border border-rose-200">
-              Vulnerable Household Active
+              {t('commute.vulnerableBadge')}
             </span>
           )}
         </div>
@@ -130,12 +132,12 @@ export const SmartCommutePlanner: React.FC<SmartCommutePlannerProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-slate-50/80 p-3 rounded-xl border border-slate-200/70">
         <div>
           <label htmlFor="commute-departure-time" className="text-[11px] font-semibold text-slate-700 block mb-1">
-            Departure Time
+            {t('commute.departureTime')}
           </label>
           <input
             id="commute-departure-time"
             type="time"
-            aria-label="Commute departure time"
+            aria-label={t('commute.departureTime')}
             value={selectedDepartureTime}
             onChange={(e) => {
               if (e.target.value) {
@@ -148,23 +150,23 @@ export const SmartCommutePlanner: React.FC<SmartCommutePlannerProps> = ({
 
         <div>
           <label htmlFor="commute-duration-select" className="text-[11px] font-semibold text-slate-700 block mb-1">
-            Travel Duration
+            {t('commute.travelDuration')}
           </label>
           <select
             id="commute-duration-select"
-            aria-label="Commute duration in minutes"
+            aria-label={t('commute.travelDuration')}
             value={tripDurationMinutes}
             onChange={(e) =>
               persistCommutePatch({ commuteDurationMinutes: Number.parseInt(e.target.value, 10) || 45 })
             }
             className="w-full min-h-[38px] p-2 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
           >
-            {tripDurationMinutes === 0 && <option value={0}>0 mins (WFH / No trip)</option>}
+            {tripDurationMinutes === 0 && <option value={0}>0 {t('profile.mins')}</option>}
             {durationOptions.map((mins) => (
               <option key={mins} value={mins}>
                 {mins >= 60
-                  ? `${mins} mins (${Math.floor(mins / 60)}h${mins % 60 ? ` ${mins % 60}m` : ''})`
-                  : `${mins} mins`}
+                  ? `${mins} ${t('profile.mins')} (${Math.floor(mins / 60)}h${mins % 60 ? ` ${mins % 60}m` : ''})`
+                  : `${mins} ${t('profile.mins')}`}
               </option>
             ))}
           </select>
@@ -172,11 +174,11 @@ export const SmartCommutePlanner: React.FC<SmartCommutePlannerProps> = ({
 
         <div>
           <label htmlFor="commute-mode-select" className="text-[11px] font-semibold text-slate-700 block mb-1">
-            Transportation Mode
+            {t('commute.transportMode')}
           </label>
           <select
             id="commute-mode-select"
-            aria-label="Commute transportation mode"
+            aria-label={t('commute.transportMode')}
             value={profile.commuteMode}
             onChange={(e) =>
               persistCommutePatch({
@@ -185,12 +187,12 @@ export const SmartCommutePlanner: React.FC<SmartCommutePlannerProps> = ({
             }
             className="w-full min-h-[38px] p-2 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
           >
-            <option value="two_wheeler">Two-Wheeler / Motorcycle</option>
-            <option value="open_auto">Open Auto-Rickshaw / E-Rickshaw</option>
-            <option value="walking_cycling">Walking / Cycling</option>
-            <option value="metro_bus">Metro / Public Bus</option>
-            <option value="car_cab">Car / Cab (AC Recirculation)</option>
-            <option value="wfh">Work from Home</option>
+            <option value="two_wheeler">{t('profile.modeTwoWheeler')}</option>
+            <option value="open_auto">{t('profile.modeOpenAuto')}</option>
+            <option value="walking_cycling">{t('profile.modeWalkCycle')}</option>
+            <option value="metro_bus">{t('profile.modeMetroBus')}</option>
+            <option value="car_cab">{t('profile.modeCarCab')}</option>
+            <option value="wfh">{t('profile.modeWfh')}</option>
           </select>
         </div>
       </div>
@@ -239,7 +241,7 @@ export const SmartCommutePlanner: React.FC<SmartCommutePlannerProps> = ({
                 </strong>
                 {inspectedWindow.meanPm25 !== null && ` (mean PM2.5 ~${inspectedWindow.meanPm25} µg/m³)`}
               </span>
-              <span className="text-[11px] text-slate-500">Hover, tap, or focus bars to compare</span>
+              <span className="text-[11px] text-slate-500">{t('commute.chartHint')}</span>
             </div>
           )}
 
@@ -315,7 +317,7 @@ export const SmartCommutePlanner: React.FC<SmartCommutePlannerProps> = ({
                       <span className="font-semibold truncate">{win.windowRangeLabel}</span>
                       {win.isSelected && (
                         <span className="text-[9px] px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-bold">
-                          Selected
+                          {t('commute.selectedTag')}
                         </span>
                       )}
                       {win.tag && (
@@ -343,8 +345,8 @@ export const SmartCommutePlanner: React.FC<SmartCommutePlannerProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
         <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 space-y-1.5">
           <div className="flex items-center gap-1.5 font-bold text-slate-800">
-            <Clock className="w-3.5 h-3.5 text-sky-600" />
-            <span>Transportation-Specific Precautions</span>
+            <Clock className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+            <span>{t('commute.precautionsTitle')}</span>
           </div>
           <ul className="list-disc list-inside space-y-1 text-slate-600 leading-relaxed">
             {plan.modePrecautions.map((item, idx) => (
@@ -368,7 +370,7 @@ export const SmartCommutePlanner: React.FC<SmartCommutePlannerProps> = ({
             <div className="flex items-start gap-1.5">
               <Info className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
               <span>
-                <strong className="text-slate-800">Index vs. Personal Exposure:</strong> {plan.indexMethodologyNote}
+                <strong className="text-slate-800">{t('commute.indexNoteTitle')}</strong> {plan.indexMethodologyNote}
               </span>
             </div>
             <p className="text-slate-500 pl-5">{plan.dataDisclaimer}</p>
