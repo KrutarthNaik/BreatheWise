@@ -556,6 +556,7 @@ export const App: React.FC = () => {
               profile={profile}
               onProfileUpdated={handleProfileUpdated}
               onChecklistChange={setRoutineCompleted}
+              onNavigateTab={(tab) => setActiveTab(tab)}
               onRefreshRoutine={handleRefreshRoutine}
               isRefreshing={isRefreshingRoutine}
             />
@@ -568,6 +569,8 @@ export const App: React.FC = () => {
             <HouseholdForm
               initialProfile={profile}
               onProfileUpdated={handleProfileUpdated}
+              airQuality={airQuality}
+              onNavigateTab={(tab) => setActiveTab(tab)}
             />
           </div>
         )}

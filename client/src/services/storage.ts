@@ -458,6 +458,38 @@ export function toggleRoutineItem(key: string): Record<string, boolean> {
   return current;
 }
 
+// --- Family protection plan daily completion (per local calendar day key) ---
+export function getFamilyPlanCompletedKey(dateOverride?: string): string {
+  if (typeof dateOverride === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateOverride)) {
+    return `bw_family_plan_completed_${dateOverride}`;
+  }
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `bw_family_plan_completed_${year}-${month}-${day}`;
+}
+
+export function getFamilyPlanCompleted(dateOverride?: string): Record<string, boolean> {
+  return readBooleanMap(getFamilyPlanCompletedKey(dateOverride));
+}
+
+export function toggleFamilyPlanItem(itemKey: string, dateOverride?: string): Record<string, boolean> {
+  const storageKey = getFamilyPlanCompletedKey(dateOverride);
+  const current = getFamilyPlanCompleted(dateOverride);
+  if (current[itemKey]) {
+    delete current[itemKey];
+  } else {
+    current[itemKey] = true;
+  }
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(current));
+  } catch (e) {
+    console.error('Error saving family protection plan completion', e);
+  }
+  return current;
+}
+
 // --- Guide acknowledgements ---
 export function getGuideAcknowledged(): Record<string, boolean> {
   return readBooleanMap(GUIDE_ACKNOWLEDGED_KEY);

@@ -1,18 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import { Home, Users, Bike, Flame, ShieldCheck, Check, Save, Cigarette, Clock } from 'lucide-react';
 import { HouseholdProfile } from '../../types/profile';
+import { AirQualityData } from '../../types/airQuality';
 import { markProfileConfirmed, sanitizeHouseholdProfile, saveStoredProfile } from '../../services/storage';
 import { getDefaultDepartureTime } from '../../utils/commutePlanner';
 import { Card } from '../common/Card';
+import { FamilyProtectionPlans } from './FamilyProtectionPlans';
 
 interface HouseholdFormProps {
   initialProfile: HouseholdProfile;
   onProfileUpdated: (profile: HouseholdProfile) => void;
+  airQuality?: AirQualityData | null;
+  onNavigateTab?: (tab: 'profile' | 'routine' | 'guide') => void;
 }
 
 export const HouseholdForm: React.FC<HouseholdFormProps> = ({
   initialProfile,
   onProfileUpdated,
+  airQuality,
+  onNavigateTab,
 }) => {
   const [profile, setProfile] = useState<HouseholdProfile>(initialProfile);
   const [savedToast, setSavedToast] = useState(false);
@@ -33,6 +39,7 @@ export const HouseholdForm: React.FC<HouseholdFormProps> = ({
   };
 
   return (
+    <div className="space-y-6">
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 pb-4">
         <div>
@@ -485,5 +492,12 @@ export const HouseholdForm: React.FC<HouseholdFormProps> = ({
         </Card>
       </div>
     </form>
+
+    <FamilyProtectionPlans
+      profile={profile}
+      airQuality={airQuality}
+      onNavigateTab={onNavigateTab}
+    />
+    </div>
   );
 };

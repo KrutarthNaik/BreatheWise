@@ -22,6 +22,7 @@ import { buildVentilationPlan, VentilationPlan } from '../../utils/ventilationPl
 import { Card } from '../common/Card';
 import { getRoutineCompleted, toggleRoutineItem } from '../../services/storage';
 import { SmartCommutePlanner } from './SmartCommutePlanner';
+import { FamilyProtectionPlans } from '../profile/FamilyProtectionPlans';
 
 interface DailyRoutineCardProps {
   routine: DailyPersonalizedRoutine;
@@ -29,6 +30,7 @@ interface DailyRoutineCardProps {
   profile?: HouseholdProfile;
   onProfileUpdated?: (profile: HouseholdProfile) => void;
   onChecklistChange?: (completed: Record<string, boolean>) => void;
+  onNavigateTab?: (tab: 'profile' | 'routine' | 'guide') => void;
   onRefreshRoutine?: () => void;
   isRefreshing?: boolean;
 }
@@ -39,6 +41,7 @@ export const DailyRoutineCard: React.FC<DailyRoutineCardProps> = ({
   profile,
   onProfileUpdated,
   onChecklistChange,
+  onNavigateTab,
   onRefreshRoutine,
   isRefreshing = false,
 }) => {
@@ -305,6 +308,16 @@ export const DailyRoutineCard: React.FC<DailyRoutineCardProps> = ({
           airQuality={airQuality}
           profile={profile}
           onProfileUpdated={onProfileUpdated}
+        />
+      )}
+
+      {/* Role-Based Personalized Family Protection Plans */}
+      {profile && (
+        <FamilyProtectionPlans
+          profile={profile}
+          airQuality={airQuality}
+          onNavigateTab={onNavigateTab}
+          showProfileEditLink
         />
       )}
 
