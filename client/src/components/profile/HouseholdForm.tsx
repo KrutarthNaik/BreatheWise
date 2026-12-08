@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Home, Users, Bike, Flame, ShieldCheck, Check, Save, Cigarette, Clock } from 'lucide-react';
 import { HouseholdProfile } from '../../types/profile';
 import { sanitizeHouseholdProfile, saveStoredProfile } from '../../services/storage';
+import { getDefaultDepartureTime } from '../../utils/commutePlanner';
 import { Card } from '../common/Card';
 
 interface HouseholdFormProps {
@@ -197,20 +198,33 @@ export const HouseholdForm: React.FC<HouseholdFormProps> = ({
             </div>
 
             <div>
+              <label htmlFor="household-departure-time" className="text-xs font-semibold text-slate-700 block mb-1.5">
+                Preferred Departure Time
+              </label>
+              <input
+                id="household-departure-time"
+                type="time"
+                value={profile.preferredDepartureTime ?? getDefaultDepartureTime(profile.commuteTiming)}
+                onChange={(e) => setProfile({ ...profile, preferredDepartureTime: e.target.value || undefined })}
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
+              />
+            </div>
+
+            <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1.5">
                 Average One-Way Commute Duration: <strong className="text-sky-700">{profile.commuteDurationMinutes} mins</strong>
               </label>
               <input
                 type="range"
                 min="0"
-                max="120"
+                max="180"
                 step="5"
                 value={Number.isFinite(profile.commuteDurationMinutes) ? profile.commuteDurationMinutes : 45}
                 onChange={(e) => {
                   const parsed = Number.parseInt(e.target.value, 10);
                   setProfile({
                     ...profile,
-                    commuteDurationMinutes: Number.isFinite(parsed) ? Math.min(120, Math.max(0, parsed)) : 0,
+                    commuteDurationMinutes: Number.isFinite(parsed) ? Math.min(240, Math.max(0, parsed)) : 0,
                   });
                 }}
                 className="w-full accent-sky-600"

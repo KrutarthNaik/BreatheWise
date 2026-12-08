@@ -532,6 +532,7 @@ export const App: React.FC = () => {
               routine={routine}
               airQuality={airQuality}
               profile={profile}
+              onProfileUpdated={handleProfileUpdated}
               onRefreshRoutine={handleRefreshRoutine}
               isRefreshing={isRefreshingRoutine}
             />

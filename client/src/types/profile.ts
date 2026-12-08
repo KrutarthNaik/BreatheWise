@@ -11,6 +11,7 @@ export interface HouseholdProfile {
   commuteMode: 'two_wheeler' | 'walking_cycling' | 'open_auto' | 'metro_bus' | 'car_cab' | 'wfh';
   commuteDurationMinutes: number;
   commuteTiming: 'early_morning' | 'morning' | 'midday' | 'evening' | 'night' | 'flexible';
+  preferredDepartureTime?: string;
   cookingFuel: 'lpg' | 'induction' | 'biomass_chulha' | 'kerosene';
   hasKitchenExhaust: boolean;
   ventilationHabit: 'windows_open_always' | 'windows_morning' | 'windows_afternoon' | 'windows_closed';

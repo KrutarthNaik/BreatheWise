@@ -19,6 +19,7 @@ const RECENT_ALERTS_KEY = 'bw_recent_alerts_v1';
 const ALERT_COOLDOWNS_KEY = 'bw_alert_cooldowns_v1';
 const MAX_STORED_ALERTS = 30;
 const COOLDOWN_RETENTION_MS = 48 * 60 * 60 * 1000;
+const TIME_HHMM_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 const HOME_TYPES = new Set<HouseholdProfile['homeType']>([
   'apartment',
@@ -118,8 +119,12 @@ export function sanitizeHouseholdProfile(raw: unknown): HouseholdProfile {
     hasAsthmaOrRespiratory: asBoolean(src.hasAsthmaOrRespiratory, d.hasAsthmaOrRespiratory),
     hasPets: asBoolean(src.hasPets, d.hasPets),
     commuteMode: asEnum(src.commuteMode, COMMUTE_MODES, d.commuteMode),
-    commuteDurationMinutes: clampInt(src.commuteDurationMinutes, 0, 120, d.commuteDurationMinutes),
+    commuteDurationMinutes: clampInt(src.commuteDurationMinutes, 0, 240, d.commuteDurationMinutes),
     commuteTiming: asEnum(src.commuteTiming, COMMUTE_TIMINGS, d.commuteTiming),
+    preferredDepartureTime:
+      typeof src.preferredDepartureTime === 'string' && TIME_HHMM_RE.test(src.preferredDepartureTime.trim())
+        ? src.preferredDepartureTime.trim()
+        : undefined,
     cookingFuel: asEnum(src.cookingFuel, COOKING_FUELS, d.cookingFuel),
     hasKitchenExhaust: asBoolean(src.hasKitchenExhaust, d.hasKitchenExhaust),
     ventilationHabit: asEnum(src.ventilationHabit, VENTILATION_HABITS, d.ventilationHabit),
@@ -451,7 +456,6 @@ export function saveStoredAQIStandard(standard: AQIStandardId): void {
 }
 
 // --- Pollution Alert Preferences, Recent Alerts & Cooldowns ---
-const TIME_HHMM_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const ALERT_CATEGORIES = new Set<AlertCategory>([
   'severe_aqi',
   'vulnerable_precaution',

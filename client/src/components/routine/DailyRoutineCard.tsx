@@ -21,11 +21,13 @@ import { HouseholdProfile } from '../../types/profile';
 import { buildVentilationPlan, VentilationPlan } from '../../utils/ventilationPlanner';
 import { Card } from '../common/Card';
 import { getRoutineCompleted, toggleRoutineItem } from '../../services/storage';
+import { SmartCommutePlanner } from './SmartCommutePlanner';
 
 interface DailyRoutineCardProps {
   routine: DailyPersonalizedRoutine;
   airQuality?: AirQualityData;
   profile?: HouseholdProfile;
+  onProfileUpdated?: (profile: HouseholdProfile) => void;
   onRefreshRoutine?: () => void;
   isRefreshing?: boolean;
 }
@@ -34,6 +36,7 @@ export const DailyRoutineCard: React.FC<DailyRoutineCardProps> = ({
   routine,
   airQuality,
   profile,
+  onProfileUpdated,
   onRefreshRoutine,
   isRefreshing = false,
 }) => {
@@ -291,6 +294,15 @@ export const DailyRoutineCard: React.FC<DailyRoutineCardProps> = ({
             <span>{ventilationPlan.dataDisclaimer}</span>
           </p>
         </Card>
+      )}
+
+      {/* Smart Commute Departure Comparison */}
+      {profile && (
+        <SmartCommutePlanner
+          airQuality={airQuality}
+          profile={profile}
+          onProfileUpdated={onProfileUpdated}
+        />
       )}
 
       {/* Routine Cards Stack */}
