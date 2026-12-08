@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { AirQualityData } from '../../types/airQuality';
 import { HouseholdProfile } from '../../types/profile';
-import { AssistantStructuredResponse, sendAssistantChat } from '../../services/api';
+import { AssistantStructuredResponse, ChatMessage, sendAssistantChat } from '../../services/api';
 
 interface ChatDrawerProps {
   isOpen: boolean;
@@ -144,8 +144,19 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
     setLastFailedText(null);
 
     try {
+      const recentHistory: ChatMessage[] = messages
+        .filter((m) => !m.isError)
+        .slice(-4)
+        .map((m) => ({
+          role: m.role,
+          content: m.role === 'user' ? m.userText || '' : m.structured?.summary || '',
+        }))
+        .filter((m) => m.content.trim().length > 0);
+      const boundedMessages: ChatMessage[] = [...recentHistory, { role: 'user', content: text }];
+
       const response = await sendAssistantChat({
         message: text,
+        messages: boundedMessages,
         profile,
         airQuality,
       });
@@ -199,15 +210,15 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
             <CheckCircle2 className="w-3 h-3 text-sky-600" />
             Ready
           </span>
-        ) : struct.demoMode ? (
+        ) : struct.responseSource === 'rule_based' || struct.demoMode ? (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
             <AlertTriangle className="w-3 h-3 text-amber-600" />
-            Grounded Demo Mode
+            Rule-Based Local Guidance
           </span>
         ) : (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
             <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-            Gemini Active
+            AI-Generated (Google Gemini)
           </span>
         )}
       </div>
@@ -319,6 +330,12 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
         </div>
       )}
 
+      {struct.usedExternalAi && struct.sharedContextFields && struct.sharedContextFields.length > 0 && (
+        <div className="text-[10px] text-emerald-900 bg-emerald-50/70 px-2.5 py-1.5 rounded-lg border border-emerald-200/70">
+          External AI disclosure: Sent only {struct.sharedContextFields.join(', ')} and current pollutant summary to Google Gemini.
+        </div>
+      )}
+
       {struct.errorNotice && (
         <div className="text-[10px] text-rose-700 bg-rose-50 p-2 rounded-lg border border-rose-200">
           {struct.errorNotice}
@@ -362,6 +379,14 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
           >
             <X className="w-5 h-5" />
           </button>
+        </div>
+
+        {/* External AI & Privacy Disclosure */}
+        <div className="px-3.5 py-2 bg-sky-50/90 border-b border-sky-200/70 text-[11px] text-sky-950 flex items-start gap-2">
+          <AlertCircle className="w-3.5 h-3.5 text-sky-600 shrink-0 mt-0.5" />
+          <span>
+            Common questions are answered locally using BreatheWise rules (no AI call). Complex questions send only your city, current pollutant estimate, and question-relevant household flags to Google Gemini.
+          </span>
         </div>
 
         {/* Messages Body */}

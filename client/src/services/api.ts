@@ -1,6 +1,7 @@
 import { AirQualityData } from '../types/airQuality';
 import { HouseholdProfile } from '../types/profile';
 import { DailyPersonalizedRoutine } from '../types/routine';
+import { buildCommuteComparisonPlan } from '../utils/commutePlanner';
 import { buildVentilationPlan } from '../utils/ventilationPlanner';
 
 export interface ChatMessage {
@@ -28,6 +29,9 @@ export interface AssistantStructuredResponse {
   precautions: string[];
   sources: AssistantSource[];
   demoMode?: boolean;
+  responseSource?: 'rule_based' | 'gemini_ai';
+  usedExternalAi?: boolean;
+  sharedContextFields?: string[];
   notice?: string;
   errorNotice?: string;
 }
@@ -64,6 +68,148 @@ export function resolveApiBaseUrl(rawUrl?: string): string {
 
 const API_BASE = resolveApiBaseUrl();
 const API_TIMEOUT_MS = 15000;
+const CLIENT_ASSISTANT_CACHE_TTL_MS = 5 * 60 * 1000;
+const MAX_CLIENT_ASSISTANT_CACHE = 30;
+const MAX_CLIENT_HISTORY_TURNS = 4;
+const MAX_CLIENT_HISTORY_CHARS = 280;
+
+const ALLOWED_REFERENCE_HOSTS = new Set([
+  'www.who.int',
+  'www.airnow.gov',
+  'www.epa.gov',
+  'www.nature.com',
+  'www.cdc.gov',
+  'cpcb.nic.in',
+  'www.sciencedirect.com',
+]);
+
+const clientAssistantCache = new Map<string, { response: AssistantStructuredResponse; expiresAt: number }>();
+const inFlightAssistantCalls = new Map<string, Promise<AssistantStructuredResponse>>();
+
+export function clearAssistantResponseCacheForTests(): void {
+  clientAssistantCache.clear();
+  inFlightAssistantCalls.clear();
+}
+
+function containsSensitiveQueryText(text: string): boolean {
+  const q = text.toLowerCase();
+  if (/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i.test(text)) return true;
+  if (/\b\d{7,}\b/.test(text)) return true;
+  return (
+    q.includes('my name is') ||
+    q.includes('medical record') ||
+    q.includes('prescription') ||
+    q.includes('diagnosis') ||
+    q.includes('hospital')
+  );
+}
+
+function isDisqualifiedFromLocalRuleRouting(query: string, priorTurnsCount: number): boolean {
+  const q = query.toLowerCase();
+  if (query.length > 140) return true;
+  if ((query.match(/\?/g) || []).length > 1) return true;
+  if (priorTurnsCount > 0) return true;
+  const complexTerms = [
+    'compare',
+    'explain why',
+    'what if',
+    'elaborate',
+    'previous',
+    'earlier',
+    'symptom',
+    'wheez',
+    'cough',
+    'inhaler',
+    'medication',
+    'doctor',
+    'pregnant',
+    'landlord',
+    'office',
+    'radon',
+    'mold',
+    'wildfire',
+    'voc',
+    'formaldehyde',
+    'pet',
+    'dog',
+    'cat',
+  ];
+  return complexTerms.some((term) => q.includes(term));
+}
+
+function scopeProfileForQuery(query: string, profile?: HouseholdProfile): Partial<HouseholdProfile> | undefined {
+  if (!profile) return undefined;
+  const q = query.toLowerCase();
+  const isOutdoorOrGeneral =
+    /\b(outdoor|jog|run|exercise|play|walk|school|child|senior|elderly|asthma|safe|today|smog)\b/.test(q) ||
+    !/\b(plant|mask|n95|purifier|hepa|cadr|cook|kitchen|window|ventilat)\b/.test(q);
+  const isCommuteOrMask = /\b(commut|transit|two-wheeler|scooter|bike|auto|metro|car|mask|n95|ffp2)\b/.test(q);
+  const isIndoorOrFiltration =
+    /\b(purifier|hepa|cadr|indoor|bedroom|sleep|night|cook|kitchen|exhaust|incense|smoke|window|ventilat|plant)\b/.test(q);
+  const isCookingOrSource = /\b(cook|kitchen|exhaust|tadka|fry|incense|agarbatti|smoke|vent)\b/.test(q);
+
+  const scoped: Partial<HouseholdProfile> = {
+    cityName: profile.cityName,
+  };
+  if (isOutdoorOrGeneral || isIndoorOrFiltration) {
+    scoped.hasChildren = profile.hasChildren;
+    scoped.hasElderly = profile.hasElderly;
+    scoped.hasAsthmaOrRespiratory = profile.hasAsthmaOrRespiratory;
+  }
+  if (isCommuteOrMask) {
+    scoped.commuteMode = profile.commuteMode;
+    scoped.commuteDurationMinutes = profile.commuteDurationMinutes;
+    scoped.hasN95Masks = profile.hasN95Masks;
+  }
+  if (isCookingOrSource) {
+    scoped.cookingFuel = profile.cookingFuel;
+    scoped.hasKitchenExhaust = profile.hasKitchenExhaust;
+    scoped.hasIncenseBurning = profile.hasIncenseBurning;
+    scoped.hasIndoorSmoking = profile.hasIndoorSmoking;
+  }
+  if (isIndoorOrFiltration) {
+    scoped.hasAirPurifier = profile.hasAirPurifier;
+    scoped.purifierCount = profile.purifierCount;
+    scoped.hasHEPAFilter = profile.hasHEPAFilter;
+    scoped.roomSizeSqft = profile.roomSizeSqft;
+  }
+  return scoped;
+}
+
+function buildCompactAirQualityPayload(aq?: AirQualityData): Partial<AirQualityData> | undefined {
+  if (!aq) return undefined;
+  return {
+    city: aq.city,
+    stateCountry: aq.stateCountry,
+    current: aq.current,
+    source: aq.source,
+    lastUpdated: aq.lastUpdated,
+    retrievalTimestamp: aq.retrievalTimestamp,
+    isCached: aq.isCached,
+    isStale: aq.isStale,
+    isFallback: aq.isFallback,
+  } as Partial<AirQualityData>;
+}
+
+function buildBoundedMessagesPayload(messages?: ChatMessage[]): ChatMessage[] | undefined {
+  if (!Array.isArray(messages) || messages.length === 0) return undefined;
+  return messages
+    .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+    .slice(-(MAX_CLIENT_HISTORY_TURNS + 1))
+    .map((m) => ({
+      role: m.role,
+      content: m.content.trim().slice(0, MAX_CLIENT_HISTORY_CHARS),
+    }));
+}
+
+function isAllowedReferenceUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    return parsed.protocol === 'https:' && ALLOWED_REFERENCE_HOSTS.has(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
 
 function isValidRoutine(candidate: unknown): candidate is DailyPersonalizedRoutine {
   if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return false;
@@ -116,13 +262,19 @@ function normalizeStructuredResponse(
           (s: unknown): s is Record<string, any> =>
             Boolean(s && typeof s === 'object' && typeof (s as Record<string, any>).title === 'string')
         )
+        .filter((s) => typeof s.url === 'string' && isAllowedReferenceUrl(s.url))
         .map((s) => ({
           title: s.title,
-          url: typeof s.url === 'string' && /^https?:\/\//i.test(s.url) ? s.url : undefined,
+          url: s.url,
         }))
     : [];
 
   const city = request.profile?.cityName || request.airQuality?.city || 'your area';
+  const isRuleBased = data.responseSource === 'rule_based' || Boolean(data.demoMode);
+  const sharedContextFields = Array.isArray(data.sharedContextFields)
+    ? data.sharedContextFields.filter((f: unknown): f is string => typeof f === 'string' && f.trim().length > 0)
+    : undefined;
+
   return {
     summary: data.summary,
     pollutionContext:
@@ -132,15 +284,114 @@ function normalizeStructuredResponse(
     recommendations,
     precautions,
     sources,
-    demoMode: Boolean(data.demoMode),
+    demoMode: isRuleBased,
+    responseSource: isRuleBased ? 'rule_based' : 'gemini_ai',
+    usedExternalAi: data.usedExternalAi === true && !isRuleBased,
+    sharedContextFields,
     notice: typeof data.notice === 'string' ? data.notice : undefined,
     errorNotice: typeof data.errorNotice === 'string' ? data.errorNotice : undefined,
   };
 }
 
+function tryClientRuleBasedResponse(request: AssistantChatRequest): AssistantStructuredResponse | null {
+  const query = (request.message || '').trim();
+  const priorTurnsCount = Array.isArray(request.messages) ? Math.max(0, request.messages.length - 1) : 0;
+  if (!query || isDisqualifiedFromLocalRuleRouting(query, priorTurnsCount)) {
+    return null;
+  }
+
+  const q = query.toLowerCase();
+  const matchesPlant = q.includes('plant') || q.includes('snake plant') || q.includes('areca') || q.includes('spider');
+  const matchesExercise =
+    q.includes('jog') || q.includes('run') || q.includes('exercise') || q.includes('play') || q.includes('workout');
+  const matchesMaskOrCommute =
+    q.includes('mask') ||
+    q.includes('n95') ||
+    q.includes('ffp2') ||
+    q.includes('commute') ||
+    q.includes('two-wheeler') ||
+    q.includes('scooter');
+  const matchesPurifier =
+    (q.includes('purifier') || q.includes('hepa') || q.includes('cadr')) &&
+    !q.includes('cook') &&
+    !q.includes('ventilat');
+  const matchesVentilation = q.includes('open window') || q.includes('ventilat');
+
+  if (matchesVentilation && !matchesPurifier) {
+    const plan = buildVentilationPlan(request.airQuality, request.profile);
+    const city = request.profile?.cityName || request.airQuality?.city || 'your area';
+    return {
+      summary: `${plan.headline}. ${plan.explanation}`,
+      pollutionContext: `${plan.concentrationSummary} (${plan.dataDisclaimer})`,
+      recommendations: [
+        {
+          action: plan.windowLabel
+            ? `Schedule Routine Airing Around ${plan.windowLabel}`
+            : 'Follow Conservative Forecast Airing Guidance',
+          reason: plan.routineVentilationGuidance,
+          personalExposureImpact: `Avoids peak inversion smog buildup in ${city}.`,
+          communityImpact: 'Neutral (Indoor exposure management)',
+          effort: 'Low',
+        },
+        {
+          action: 'Keep Cooking & Smoke Source Exhaust Separate',
+          reason: plan.sourceControlGuidance,
+          personalExposureImpact: 'Prevents indoor combustion/frying PM2.5 from lingering indoors.',
+          communityImpact: 'Neutral',
+          effort: 'Low',
+        },
+      ],
+      precautions: [
+        ...(plan.warning ? [plan.warning] : []),
+        'Do not seal occupied rooms indefinitely; guidance is environmental mitigation, not medical diagnosis.',
+      ],
+      sources: [
+        {
+          title: 'US EPA Guide to Air Cleaners in the Home',
+          url: 'https://www.epa.gov/indoor-air-quality-iaq/air-cleaners-and-air-filters-home',
+        },
+      ],
+      demoMode: true,
+      responseSource: 'rule_based',
+      usedExternalAi: false,
+      notice: 'Answered locally via BreatheWise forecast ventilation rules (zero AI API calls).',
+    };
+  }
+
+  if (matchesMaskOrCommute) {
+    const commutePlan = buildCommuteComparisonPlan(request.airQuality, request.profile);
+    const baseReply = getClientFallbackAssistantResponse(request);
+    if (commutePlan.recommendedWindow && baseReply.recommendations.length > 0) {
+      baseReply.recommendations[1] = {
+        ...baseReply.recommendations[1],
+        action: `Compare Departure Windows (Lowest Forecast: ${commutePlan.recommendedWindow.windowRangeLabel})`,
+        reason: commutePlan.explanation,
+      };
+    }
+    return {
+      ...baseReply,
+      responseSource: 'rule_based',
+      usedExternalAi: false,
+      notice: 'Answered locally via BreatheWise rule-based engine (zero AI API calls).',
+    };
+  }
+
+  if (!matchesPlant && !matchesExercise && !matchesPurifier) {
+    return null;
+  }
+
+  return {
+    ...getClientFallbackAssistantResponse(request),
+    responseSource: 'rule_based',
+    usedExternalAi: false,
+    notice: 'Answered locally via BreatheWise rule-based engine (zero AI API calls).',
+  };
+}
+
 /**
- * Sends a query to the BreatheWise Gemini assistant backend (/api/assistant/chat),
- * immediately using the deterministic local engine when offline.
+ * Sends a query to the BreatheWise assistant: handles common supported topics
+ * deterministically on-device, deduplicates concurrent calls, caches non-sensitive
+ * results, and scopes payloads sent to the backend Gemini route.
  */
 export async function sendAssistantChat(
   request: AssistantChatRequest
@@ -152,33 +403,88 @@ export async function sendAssistantChat(
     );
   }
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+  const localRuleReply = tryClientRuleBasedResponse(request);
+  if (localRuleReply) {
+    return localRuleReply;
+  }
 
-  try {
-    const res = await fetch(`${API_BASE}/api/assistant/chat`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(request),
-      signal: controller.signal,
-    });
+  const boundedMessages = buildBoundedMessagesPayload(request.messages);
+  const scopedProfile = scopeProfileForQuery(request.message, request.profile);
+  const compactAq = buildCompactAirQualityPayload(request.airQuality);
+  const isSensitive = containsSensitiveQueryText(request.message || '');
 
-    if (!res.ok) {
-      const errorData = await res.json().catch(() => ({}));
-      throw new Error(errorData.error || `Server responded with HTTP ${res.status}`);
+  const cityKey = (request.profile?.cityName || request.airQuality?.city || 'area').toLowerCase();
+  const pm25 = getValidPm25(request.airQuality);
+  const pmBucket = pm25 === null ? 'na' : String(Math.floor(pm25 / 10) * 10);
+  const histKey = boundedMessages ? boundedMessages.map((m) => m.content.slice(0, 60)).join('|') : '';
+  const dedupeKey = `${cityKey}|pm:${pmBucket}|${request.message.trim().toLowerCase()}|${histKey}`;
+
+  if (!isSensitive) {
+    const cached = clientAssistantCache.get(dedupeKey);
+    if (cached && Date.now() <= cached.expiresAt) {
+      return cached.response;
     }
+  }
 
-    const data: unknown = await res.json();
-    return normalizeStructuredResponse(data, request);
-  } catch (err: any) {
-    const message =
-      err?.name === 'AbortError'
-        ? 'Assistant server request timed out'
-        : err?.message || 'Backend unreachable';
-    console.warn('Backend /api/assistant/chat failed or unreachable, activating client demo fallback:', err);
-    return getClientFallbackAssistantResponse(request, message);
+  const existingInFlight = inFlightAssistantCalls.get(dedupeKey);
+  if (existingInFlight) {
+    return existingInFlight;
+  }
+
+  const networkPromise = (async (): Promise<AssistantStructuredResponse> => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+
+    try {
+      const res = await fetch(`${API_BASE}/api/assistant/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: request.message,
+          messages: boundedMessages,
+          profile: scopedProfile,
+          airQuality: compactAq,
+        }),
+        signal: controller.signal,
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || `Server responded with HTTP ${res.status}`);
+      }
+
+      const data: unknown = await res.json();
+      const normalized = normalizeStructuredResponse(data, request);
+
+      if (!isSensitive && !normalized.errorNotice) {
+        if (clientAssistantCache.size >= MAX_CLIENT_ASSISTANT_CACHE) {
+          const oldest = clientAssistantCache.keys().next().value;
+          if (oldest) clientAssistantCache.delete(oldest);
+        }
+        clientAssistantCache.set(dedupeKey, {
+          response: normalized,
+          expiresAt: Date.now() + CLIENT_ASSISTANT_CACHE_TTL_MS,
+        });
+      }
+
+      return normalized;
+    } catch (err: any) {
+      const message =
+        err?.name === 'AbortError'
+          ? 'Assistant server request timed out'
+          : err?.message || 'Backend unreachable';
+      console.warn('Backend /api/assistant/chat failed or unreachable, activating client rule fallback:', err);
+      return getClientFallbackAssistantResponse(request, message);
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  })();
+
+  inFlightAssistantCalls.set(dedupeKey, networkPromise);
+  try {
+    return await networkPromise;
   } finally {
-    clearTimeout(timeoutId);
+    inFlightAssistantCalls.delete(dedupeKey);
   }
 }
 

@@ -4,6 +4,7 @@ import {
   geminiModelName,
   BREATHEWISE_SYSTEM_INSTRUCTION,
   parseGeminiJson,
+  withTimeout,
 } from '../gemini.js';
 
 export const chatRouter = Router();
@@ -39,52 +40,57 @@ chatRouter.post('/', async (req: Request, res: Response) => {
       (typeof airQuality?.city === 'string' && airQuality.city.trim()) ||
       'Delhi NCR';
 
-    const contextPrompt = `
-CURRENT ENVIRONMENTAL CONTEXT:
-- City/Location: ${city}
-- Current PM2.5: ${pm25 !== null ? `${pm25} μg/m³` : 'Unavailable'}
-- Current PM10: ${pm10 !== null ? `${pm10} μg/m³` : 'Unavailable'}
-- Data Source: ${airQuality?.isFallback ? 'Simulated winter smog demonstration dataset (NOT live sensor or live model reading)' : 'Open-Meteo Atmospheric Dispersion Model (Not official CPCB reading)'}
-- Last Updated: ${airQuality?.lastUpdated || 'Recent'}
+    const priorHistory = messages
+      .slice(0, -1)
+      .filter((m: any) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+      .slice(-4)
+      .map((m: any) => `${m.role === 'assistant' ? 'Assistant' : 'User'}: ${m.content.trim().slice(0, 280)}`)
+      .join('\n');
 
-HOUSEHOLD PROFILE:
-- Home Type: ${profile?.homeType || 'Apartment'}
-- Vulnerable Members: ${[
+    const vulnerable = [
       profile?.hasChildren ? 'Children' : null,
       profile?.hasElderly ? 'Elderly' : null,
-      profile?.hasAsthmaOrRespiratory ? 'Asthma/Respiratory History' : null,
+      profile?.hasAsthmaOrRespiratory ? 'Respiratory-sensitive' : null,
+    ].filter(Boolean);
+
+    const contextPrompt = [
+      `ENV (${city}): PM2.5=${pm25 !== null ? `${pm25} µg/m³` : 'Unavailable'}${
+        pm10 !== null ? `, PM10=${pm10} µg/m³` : ''
+      }; Source=${airQuality?.isFallback ? 'Simulated demo' : 'Open-Meteo model (not CPCB)'}`,
+      `HOUSEHOLD: ${vulnerable.length > 0 ? `Vulnerable=${vulnerable.join(', ')}; ` : ''}Commute=${profile?.commuteMode || 'metro_bus'}; Purifiers=${profile?.purifierCount ?? 0}; N95=${profile?.hasN95Masks ? 'yes' : 'no'}`,
+      priorHistory ? `HISTORY:\n${priorHistory}` : '',
+      `QUERY: "${lastMessage}"`,
     ]
       .filter(Boolean)
-      .join(', ') || 'None declared'}
-- Commute Mode: ${profile?.commuteMode || 'Metro/Public transit'} (${profile?.commuteDurationMinutes ?? 30} mins)
-- Cooking Fuel: ${profile?.cookingFuel || 'LPG'} (Exhaust fan: ${profile?.hasKitchenExhaust ? 'Yes' : 'No'})
-- Equipment: Air Purifiers: ${profile?.purifierCount || 0} (HEPA: ${profile?.hasHEPAFilter ? 'Yes' : 'No'}), N95 Masks: ${profile?.hasN95Masks ? 'Yes' : 'No'}
-
-USER QUERY:
-"${lastMessage}"
-`;
+      .join('\n');
 
     if (!genAI) {
       return res.json({
         reply: getMockAdvisorReply(lastMessage, profile, airQuality),
         isMock: true,
+        responseSource: 'rule_based',
+        usedExternalAi: false,
         notice: 'Gemini API key not detected in server/.env. Running on local grounded advisor engine.',
       });
     }
 
-    const response = await genAI.models.generateContent({
-      model: geminiModelName,
-      contents: [
-        {
-          role: 'user',
-          parts: [{ text: contextPrompt }],
+    const response = await withTimeout(
+      genAI.models.generateContent({
+        model: geminiModelName,
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: contextPrompt }],
+          },
+        ],
+        config: {
+          systemInstruction: BREATHEWISE_SYSTEM_INSTRUCTION,
+          temperature: 0.3,
         },
-      ],
-      config: {
-        systemInstruction: BREATHEWISE_SYSTEM_INSTRUCTION,
-        temperature: 0.4,
-      },
-    });
+      }),
+      10000,
+      'Gemini chat'
+    );
 
     const rawText = response.text?.trim() || '';
     let reply = rawText || 'I could not generate a response at this moment.';
