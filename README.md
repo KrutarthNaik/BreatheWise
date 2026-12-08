@@ -36,11 +36,12 @@ During winter in northern India and urban industrial valleys worldwide, cold nig
 ### 1. Real-Time Air Quality Dashboard
 - **Primary Hero Pollutants:** Accurate PM2.5 and PM10 metrics displayed in $\mu\text{g/m}^3$ with instant WHO 24-hour guideline comparison ratios.
 - **Secondary Pollutants:** Tracks Nitrogen Dioxide ($\text{NO}_2$), Ozone ($\text{O}_3$), Sulphur Dioxide ($\text{SO}_2$), and Carbon Monoxide ($\text{CO}$).
-- **Explicit AQI Index Standards:** Displays European AQI (EAQI) and US EPA AQI with clearly identified standard curves — never conflated with India's National AQI (NAQI).
+- **Explicit AQI Index Standards:** Computes modeled Indian National AQI (CPCB NAQI with completeness checks alongside CPCB station status) and displays European AQI (EAQI) and US EPA AQI on separate labeled tabs — never conflating regulatory scales.
 - **24-Hour Diurnal Forecast Chart:** Interactive bar visualization projecting hourly particulate concentrations to highlight night inversion peaks vs. afternoon dispersion.
 - **Location Geocoding & GPS:** Instant search for Indian and global cities with single-click browser GPS auto-detection.
 - **15-Minute Intelligent Cache:** Client-side TTL caching in memory and `sessionStorage` avoids repetitive API calls.
 - **Scientific Attribution:** Explicitly labeled as regional atmospheric numerical model data from Open-Meteo (Copernicus CAMS & NOAA GFS), not official Central Pollution Control Board (CPCB) continuous ground-sensor readings.
+- **Explainable Readiness Score & Multilingual UI:** Summarizes household clean-air preparedness (0–100) across 4 rule-based categories and supports English, Hindi, and Marathi with offline-first PWA caching and local alert preferences.
 
 ### 2. ⚡ Simulated Severe Winter Smog Demo Scenario
 - **Instant One-Click Simulation:** A dedicated `⚡ Demo Scenario: Severe Winter Smog` toggle allows judges and users in clean-air regions to experience the application's high-smog alerts and emergency routines ($\text{PM2.5} = 225\,\mu\text{g/m}^3$, Severe Smog Tier).
@@ -53,15 +54,15 @@ During winter in northern India and urban industrial valleys worldwide, cold nig
 - **Indoor Smoke Sources:** Flags incense/agarbatti burning, indoor tobacco smoking, and dhoop/candles.
 - **Persistence:** Saved locally in browser `localStorage`.
 
-### 4. Personalized Daily Routine Planner
-- **Diurnal Timeline:** Segmented into Morning (peak nocturnal inversion), Afternoon (solar boundary expansion), and Evening (descending smog plume).
-- **Forecast-Derived Safest Window:** Analyzes the 24-hour hourly forecast array to surface the lowest-PM2.5 outdoor window for errands and commutes.
-- **Commute Alternatives:** Provides targeted shielding guidance based on transport mode and commute timing.
+### 4. Personalized Daily Routine & Smart Commute Planner
+- **Diurnal Timeline & Family Protection Plans:** Segmented into Morning, Afternoon, and Evening actions with role-based precautions for children/infants, seniors, respiratory vulnerabilities, commuters, and pets.
+- **Forecast-Driven Ventilation Window:** Analyzes hourly PM2.5, PM10, NO₂, and O₃ forecasts alongside household vulnerability to recommend lower-pollution airing windows while separating source-control kitchen exhaust needs.
+- **Smart Commute Departure Comparison:** Evaluates hourly ambient PM2.5-Time Index across departure times and trip durations without external GPS/routing APIs.
 - **Interactive Checklist:** Checkable action items persisted per day in `localStorage`.
 
 ### 5. Evidence-Based Indoor Clean-Air Guide
 - **Scientific Myth-Buster:** Cites Waring et al. (2019) to dismantle the myth that indoor plants can filter particulate smog from domestic rooms.
-- **The Diurnal Ventilation Rule:** Guidance on the 15-minute midday airing window (1:00 PM – 2:30 PM) to clear indoor $\text{CO}_2$ without admitting dense morning soot plumes.
+- **Dynamic Ventilation Rules:** Integrates the forecast-driven ventilation planner with source-control exhaust guidance and conservative fallbacks when forecast data is stale or unavailable.
 - **Cooking Containment:** Pre-heating exhaust fans 2 minutes before cooking, keeping lids on frying pans, and isolating kitchen doors.
 - **HEPA Maintenance & Placement:** 360° intake clearance, bi-weekly pre-filter vacuuming, and nighttime bedroom sanctuary protocols.
 - **Corsi-Rosenthal Box:** Open-source 4-filter + box fan building science alternative for affordable, high-CADR air cleaning.
@@ -79,7 +80,7 @@ During winter in northern India and urban industrial valleys worldwide, cold nig
   - **Column B — Community Emission Reductions:** Actions preventing primary pollutants from entering the shared airshed (electric transit, zero burning).
 - **Transparent Methodologies:** Displays scientific basis for each entry (e.g. NIOSH 42 CFR 84 for N95 filtration).
 - **Zero Hallucinated Numbers:** Refuses to invent arbitrary kilograms of $CO_2$ or health percentage claims without validated factors.
-- **Checkable History:** Persists completed action IDs and timestamps in `localStorage`.
+- **Checkable History, Weekly Insights & CSV Export:** Persists completed action IDs and 30-day bounded live observation snapshots in `localStorage`, summarizes 7-day trends without fabricating missing days, and supports CSV export and full local history deletion.
 
 ---
 
@@ -222,6 +223,7 @@ BreatheWise uses the following variables (configured in `server/.env`):
 | `GEMINI_API_KEY` | Optional | `""` | Google Gemini API key from [Google AI Studio](https://aistudio.google.com). |
 | `GEMINI_MODEL` | Optional | `gemini-2.5-flash` | Gemini model to invoke (`gemini-2.5-flash`, `gemini-1.5-flash`). |
 | `VITE_API_URL` | Optional | `""` | Target backend URL if frontend and backend are hosted on separate domains. |
+| `ALLOWED_ORIGINS` | Optional | `""` | Comma-separated allowed browser origins for backend CORS in production. |
 
 ### Grounded Demo Mode (No Key Required)
 If `GEMINI_API_KEY` is omitted or blank:
@@ -262,6 +264,12 @@ If `GEMINI_API_KEY` is omitted or blank:
 
 ## 🧪 Testing & Production Build
 
+### Automated Test Suites
+Run all unit, security, offline PWA, and accessibility verification suites:
+```bash
+npm test
+```
+
 ### Monorepo Build Check
 Verify TypeScript compilation and asset bundling across both projects:
 ```bash
@@ -283,8 +291,8 @@ npm run build:server
 
 - **Zero Client-Side Credentials:** The Google Gemini API key is accessed exclusively by the server backend. Client JavaScript bundles contain no credentials or tokens.
 - **Git Safety:** Root `.gitignore` explicitly prevents `.env` and sensitive local files from ever being staged or committed.
-- **Rate Limiting:** The backend enforces a 30 req/min sliding-window IP rate limiter and a 2,000-character input ceiling.
-- **Local Storage Isolation:** Household profile details, checklists, and impact logs remain exclusively on the user's browser device.
+- **Rate Limiting & CORS:** The backend enforces a bounded 30 req/min sliding-window IP rate limiter across `/api/assistant`, `/api/advisor`, and `/api/chat`, a 2,000-character message limit, 256 KB JSON payload cap, security headers, and optional `ALLOWED_ORIGINS` CORS enforcement.
+- **Local Storage Isolation:** Household profile details, checklists, language selection, and 30-day bounded impact logs remain exclusively on the user's browser device; Gemini queries scope only relevant household flags.
 
 ---
 

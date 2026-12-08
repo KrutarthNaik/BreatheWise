@@ -7,6 +7,7 @@ import {
   resolveVerifiedSources,
   withTimeout,
 } from '../gemini.js';
+import { resetAllRateLimitersForTests, sanitizeCityName } from '../security.js';
 
 export const assistantRouter = Router();
 
@@ -21,11 +22,6 @@ let geminiGenerateOverride: GeminiGenerateFn | null = null;
 export function setGeminiGenerateOverrideForTests(fn: GeminiGenerateFn | null): void {
   geminiGenerateOverride = fn;
 }
-
-// Basic in-memory rate limiting per client IP (30 requests per 60 seconds)
-const rateLimitMap = new Map<string, number[]>();
-const RATE_LIMIT_WINDOW_MS = 60 * 1000;
-const MAX_REQUESTS_PER_WINDOW = 30;
 
 // Bounded non-sensitive response cache & in-flight request deduplication
 interface CachedAssistantEntry {
@@ -42,24 +38,10 @@ const responseCache = new Map<string, CachedAssistantEntry>();
 const inFlightGeminiRequests = new Map<string, Promise<Record<string, any>>>();
 
 export function resetAssistantStateForTests(): void {
-  rateLimitMap.clear();
+  resetAllRateLimitersForTests();
   responseCache.clear();
   inFlightGeminiRequests.clear();
   geminiGenerateOverride = null;
-}
-
-function checkRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const timestamps = rateLimitMap.get(ip) || [];
-  const validTimestamps = timestamps.filter((t) => now - t < RATE_LIMIT_WINDOW_MS);
-
-  if (validTimestamps.length >= MAX_REQUESTS_PER_WINDOW) {
-    return false;
-  }
-
-  validTimestamps.push(now);
-  rateLimitMap.set(ip, validTimestamps);
-  return true;
 }
 
 function getValidNonNegativeNumber(val: unknown): number | null {
@@ -272,15 +254,7 @@ function getCachedResponse(key: string): Record<string, any> | null {
 
 assistantRouter.post('/chat', async (req: Request, res: Response) => {
   try {
-    // 1. Basic Rate Limiting
-    const clientIp = req.ip || req.socket.remoteAddress || 'unknown-client';
-    if (!checkRateLimit(clientIp)) {
-      return res.status(429).json({
-        error: 'Rate limit exceeded. Please wait a minute before sending another request.',
-      });
-    }
-
-    // 2. Input Validation
+    // Input Validation
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const { message, messages, profile, airQuality } = body;
 
@@ -304,10 +278,7 @@ assistantRouter.post('/chat', async (req: Request, res: Response) => {
       });
     }
 
-    const city =
-      (typeof profile?.cityName === 'string' && profile.cityName.trim()) ||
-      (typeof airQuality?.city === 'string' && airQuality.city.trim()) ||
-      'Delhi NCR';
+    const city = sanitizeCityName(profile?.cityName, sanitizeCityName(airQuality?.city, 'Delhi NCR'));
 
     const pm25 = getValidNonNegativeNumber(airQuality?.current?.pm2_5);
     const pm10 = getValidNonNegativeNumber(airQuality?.current?.pm10);
@@ -534,10 +505,7 @@ function tryDeterministicRuleResponse(
  */
 function generateDemoStructuredResponse(query: string, profile: any, airQuality: any) {
   const q = query.toLowerCase();
-  const city =
-    (typeof profile?.cityName === 'string' && profile.cityName.trim()) ||
-    (typeof airQuality?.city === 'string' && airQuality.city.trim()) ||
-    'your area';
+  const city = sanitizeCityName(profile?.cityName, sanitizeCityName(airQuality?.city, 'your area'));
   const pm25 = getValidNonNegativeNumber(airQuality?.current?.pm2_5);
   const isSimulated = Boolean(airQuality?.isFallback);
   const sourceTag = isSimulated

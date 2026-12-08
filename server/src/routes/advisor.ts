@@ -4,9 +4,12 @@ import {
   geminiModelName,
   BREATHEWISE_SYSTEM_INSTRUCTION,
   parseGeminiJson,
+  withTimeout,
 } from '../gemini.js';
+import { sanitizeCityName, sanitizeHouseholdForPrompt } from '../security.js';
 
 export const advisorRouter = Router();
+const GEMINI_TIMEOUT_MS = 10_000;
 
 function getValidPm25(airQuality: any): number | null {
   const val = airQuality?.current?.pm2_5;
@@ -80,10 +83,8 @@ advisorRouter.post('/routine', async (req: Request, res: Response) => {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const { profile, airQuality } = body;
     const pm25 = getValidPm25(airQuality);
-    const city =
-      (typeof profile?.cityName === 'string' && profile.cityName.trim()) ||
-      (typeof airQuality?.city === 'string' && airQuality.city.trim()) ||
-      'Delhi NCR';
+    const city = sanitizeCityName(profile?.cityName, sanitizeCityName(airQuality?.city, 'Delhi NCR'));
+    const sanitizedProfile = sanitizeHouseholdForPrompt(profile);
     const dataNotice = airQuality?.isFallback
       ? 'Simulated winter smog demonstration dataset (NOT live sensor or live model reading)'
       : 'Open-Meteo dispersion model, not CPCB';
@@ -95,7 +96,7 @@ advisorRouter.post('/routine', async (req: Request, res: Response) => {
 Generate a structured daily clean-air routine in valid JSON for:
 - Location: ${city}
 - PM2.5: ${pm25 !== null ? `${pm25} μg/m³` : 'Unavailable'} (Data source: ${dataNotice})
-- Household: ${JSON.stringify(profile || {})}
+- Household: ${JSON.stringify(sanitizedProfile)}
 
 Return ONLY a raw JSON object with this exact schema:
 {
@@ -142,14 +143,18 @@ Return ONLY a raw JSON object with this exact schema:
 `;
 
       try {
-        const response = await genAI.models.generateContent({
-          model: geminiModelName,
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          config: {
-            systemInstruction: BREATHEWISE_SYSTEM_INSTRUCTION,
-            responseMimeType: 'application/json',
-          },
-        });
+        const response = await withTimeout(
+          genAI.models.generateContent({
+            model: geminiModelName,
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            config: {
+              systemInstruction: BREATHEWISE_SYSTEM_INSTRUCTION,
+              responseMimeType: 'application/json',
+            },
+          }),
+          GEMINI_TIMEOUT_MS,
+          'Gemini routine advisor'
+        );
 
         const text = response.text;
         if (text) {
@@ -170,10 +175,7 @@ Return ONLY a raw JSON object with this exact schema:
 
 function getFallbackRoutine(profile: any, airQuality: any) {
   const pm25 = getValidPm25(airQuality);
-  const city =
-    (typeof profile?.cityName === 'string' && profile.cityName.trim()) ||
-    (typeof airQuality?.city === 'string' && airQuality.city.trim()) ||
-    'Delhi';
+  const city = sanitizeCityName(profile?.cityName, sanitizeCityName(airQuality?.city, 'Delhi'));
   const isSevere = pm25 !== null && pm25 > 120;
 
   return {

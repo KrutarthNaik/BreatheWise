@@ -60,10 +60,24 @@ export function resolveApiBaseUrl(rawUrl?: string): string {
       ? rawUrl
       : (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_API_URL) || '';
   if (typeof envUrl !== 'string') return '';
-  return envUrl
+  const cleaned = envUrl
     .trim()
-    .replace(/\/+$/, '')
-    .replace(/\/api$/i, '');
+    .replace(/^['"]+|['"]+$/g, '')
+    .trim();
+  if (!cleaned) return '';
+
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return '';
+    }
+    return parsed
+      .toString()
+      .replace(/\/+$/, '')
+      .replace(/\/api$/i, '');
+  } catch {
+    return '';
+  }
 }
 
 const API_BASE = resolveApiBaseUrl();
@@ -416,8 +430,14 @@ export async function sendAssistantChat(
   const cityKey = (request.profile?.cityName || request.airQuality?.city || 'area').toLowerCase();
   const pm25 = getValidPm25(request.airQuality);
   const pmBucket = pm25 === null ? 'na' : String(Math.floor(pm25 / 10) * 10);
+  const sourceMode = request.airQuality?.isFallback
+    ? 'sim'
+    : request.airQuality?.isStale
+    ? 'stale'
+    : 'live';
+  const profileFingerprint = scopedProfile ? JSON.stringify(scopedProfile) : '';
   const histKey = boundedMessages ? boundedMessages.map((m) => m.content.slice(0, 60)).join('|') : '';
-  const dedupeKey = `${cityKey}|pm:${pmBucket}|${request.message.trim().toLowerCase()}|${histKey}`;
+  const dedupeKey = `${cityKey}|pm:${pmBucket}|${sourceMode}|${profileFingerprint}|${request.message.trim().toLowerCase()}|${histKey}`;
 
   if (!isSensitive) {
     const cached = clientAssistantCache.get(dedupeKey);
@@ -507,6 +527,31 @@ export async function sendChatMessage(request: ChatRequest): Promise<string> {
   }
 }
 
+function scopeProfileForRoutine(profile: HouseholdProfile): Partial<HouseholdProfile> {
+  return {
+    cityName: profile.cityName,
+    homeType: profile.homeType,
+    adults: profile.adults,
+    hasChildren: profile.hasChildren,
+    hasElderly: profile.hasElderly,
+    hasAsthmaOrRespiratory: profile.hasAsthmaOrRespiratory,
+    hasPets: profile.hasPets,
+    commuteMode: profile.commuteMode,
+    commuteDurationMinutes: profile.commuteDurationMinutes,
+    commuteTiming: profile.commuteTiming,
+    cookingFuel: profile.cookingFuel,
+    hasKitchenExhaust: profile.hasKitchenExhaust,
+    ventilationHabit: profile.ventilationHabit,
+    hasAirPurifier: profile.hasAirPurifier,
+    purifierCount: profile.purifierCount,
+    hasHEPAFilter: profile.hasHEPAFilter,
+    hasN95Masks: profile.hasN95Masks,
+    roomSizeSqft: profile.roomSizeSqft,
+    hasIncenseBurning: profile.hasIncenseBurning,
+    hasIndoorSmoking: profile.hasIndoorSmoking,
+  };
+}
+
 export async function fetchPersonalizedRoutine(request: AdvisorRequest): Promise<DailyPersonalizedRoutine> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return generateLocalGroundedRoutine(request.profile, request.airQuality);
@@ -519,7 +564,10 @@ export async function fetchPersonalizedRoutine(request: AdvisorRequest): Promise
     const res = await fetch(`${API_BASE}/api/advisor/routine`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(request),
+      body: JSON.stringify({
+        profile: scopeProfileForRoutine(request.profile),
+        airQuality: buildCompactAirQualityPayload(request.airQuality),
+      }),
       signal: controller.signal,
     });
 

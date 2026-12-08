@@ -6,6 +6,7 @@ import {
   parseGeminiJson,
   withTimeout,
 } from '../gemini.js';
+import { sanitizeCityName, sanitizeHouseholdForPrompt } from '../security.js';
 
 export const chatRouter = Router();
 
@@ -35,29 +36,26 @@ chatRouter.post('/', async (req: Request, res: Response) => {
   try {
     const pm25 = getValidNonNegativeNumber(airQuality?.current?.pm2_5);
     const pm10 = getValidNonNegativeNumber(airQuality?.current?.pm10);
-    const city =
-      (typeof profile?.cityName === 'string' && profile.cityName.trim()) ||
-      (typeof airQuality?.city === 'string' && airQuality.city.trim()) ||
-      'Delhi NCR';
+    const city = sanitizeCityName(profile?.cityName, sanitizeCityName(airQuality?.city, 'Delhi NCR'));
+    const safeProfile = sanitizeHouseholdForPrompt(profile);
 
     const priorHistory = messages
-      .slice(0, -1)
+      .slice(-5, -1)
       .filter((m: any) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
-      .slice(-4)
       .map((m: any) => `${m.role === 'assistant' ? 'Assistant' : 'User'}: ${m.content.trim().slice(0, 280)}`)
       .join('\n');
 
     const vulnerable = [
-      profile?.hasChildren ? 'Children' : null,
-      profile?.hasElderly ? 'Elderly' : null,
-      profile?.hasAsthmaOrRespiratory ? 'Respiratory-sensitive' : null,
+      safeProfile.hasChildren ? 'Children' : null,
+      safeProfile.hasElderly ? 'Elderly' : null,
+      safeProfile.hasAsthmaOrRespiratory ? 'Respiratory-sensitive' : null,
     ].filter(Boolean);
 
     const contextPrompt = [
       `ENV (${city}): PM2.5=${pm25 !== null ? `${pm25} µg/m³` : 'Unavailable'}${
         pm10 !== null ? `, PM10=${pm10} µg/m³` : ''
       }; Source=${airQuality?.isFallback ? 'Simulated demo' : 'Open-Meteo model (not CPCB)'}`,
-      `HOUSEHOLD: ${vulnerable.length > 0 ? `Vulnerable=${vulnerable.join(', ')}; ` : ''}Commute=${profile?.commuteMode || 'metro_bus'}; Purifiers=${profile?.purifierCount ?? 0}; N95=${profile?.hasN95Masks ? 'yes' : 'no'}`,
+      `HOUSEHOLD: ${vulnerable.length > 0 ? `Vulnerable=${vulnerable.join(', ')}; ` : ''}Commute=${safeProfile.commuteMode || 'metro_bus'}; Purifiers=${safeProfile.purifierCount ?? 0}; N95=${safeProfile.hasN95Masks ? 'yes' : 'no'}`,
       priorHistory ? `HISTORY:\n${priorHistory}` : '',
       `QUERY: "${lastMessage}"`,
     ]
@@ -119,10 +117,7 @@ chatRouter.post('/', async (req: Request, res: Response) => {
 function getMockAdvisorReply(query: string, profile: any, airQuality: any): string {
   const q = query.toLowerCase();
   const pm25 = getValidNonNegativeNumber(airQuality?.current?.pm2_5);
-  const city =
-    (typeof profile?.cityName === 'string' && profile.cityName.trim()) ||
-    (typeof airQuality?.city === 'string' && airQuality.city.trim()) ||
-    'your area';
+  const city = sanitizeCityName(profile?.cityName, sanitizeCityName(airQuality?.city, 'your area'));
   const pm25Label = pm25 !== null ? `${pm25} μg/m³` : 'currently unavailable';
 
   if (q.includes('plant') || q.includes('snake plant') || q.includes('areca')) {
