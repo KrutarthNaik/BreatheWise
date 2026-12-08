@@ -409,6 +409,19 @@ export function clearAllAlerts(): PollutionAlert[] {
   return [];
 }
 
+export function purgeSimulatedAlerts(
+  alerts: PollutionAlert[],
+  cooldowns: Record<string, number>
+): { alerts: PollutionAlert[]; cooldowns: Record<string, number> } {
+  const cleanedAlerts = (Array.isArray(alerts) ? alerts : []).filter((a) => !a.isSimulated);
+  const cleanedCooldowns: Record<string, number> = {};
+  for (const [key, ts] of Object.entries(cooldowns || {})) {
+    if (key.includes(':sim:') || key.endsWith(':sim')) continue;
+    cleanedCooldowns[key] = ts;
+  }
+  return { alerts: cleanedAlerts, cooldowns: cleanedCooldowns };
+}
+
 export function getBrowserNotificationPermission(notifApi?: typeof Notification): BrowserNotificationPermission {
   const api = notifApi ?? (typeof Notification !== 'undefined' ? Notification : undefined);
   if (!api) return 'unsupported';

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   BarChart3,
   ShieldCheck,
@@ -26,6 +26,15 @@ export const ImpactTracker: React.FC<ImpactTrackerProps> = ({ logs, onLogsUpdate
   const [actionTitle, setActionTitle] = useState('');
   const [actionDesc, setActionDesc] = useState('');
   const [metricEstimate, setMetricEstimate] = useState('');
+
+  useEffect(() => {
+    if (!showModal) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowModal(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showModal]);
 
   const summary = computeImpactSummary(logs);
 
@@ -80,9 +89,12 @@ export const ImpactTracker: React.FC<ImpactTrackerProps> = ({ logs, onLogsUpdate
         }`}
       >
         <div className="flex items-start gap-2">
-          <div
+          <button
+            type="button"
             onClick={() => handleToggleComplete(log.id)}
-            className="cursor-pointer shrink-0 mt-0.5"
+            aria-label={log.isCompleted ? `Mark "${log.title}" as not done` : `Mark "${log.title}" as done today`}
+            aria-pressed={log.isCompleted}
+            className="w-8 h-8 -ml-1 -mt-1 flex items-center justify-center rounded-lg cursor-pointer shrink-0 hover:bg-slate-200/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
             title={log.isCompleted ? 'Mark as not done' : 'Mark as done today'}
           >
             {log.isCompleted ? (
@@ -90,7 +102,7 @@ export const ImpactTracker: React.FC<ImpactTrackerProps> = ({ logs, onLogsUpdate
             ) : (
               <Square className="w-4 h-4 text-slate-400" />
             )}
-          </div>
+          </button>
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <span className={`font-bold text-xs ${log.isCompleted ? 'text-emerald-900 line-through opacity-80' : 'text-slate-900'}`}>
@@ -171,7 +183,7 @@ export const ImpactTracker: React.FC<ImpactTrackerProps> = ({ logs, onLogsUpdate
       </div>
 
       {/* Summary KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm space-y-1">
           <span className="text-[11px] font-semibold text-sky-700 uppercase tracking-wider block">Personal Shield</span>
           <span className="text-2xl font-black text-slate-900">{summary.exposureAvoidedEvents}</span>
@@ -262,8 +274,16 @@ export const ImpactTracker: React.FC<ImpactTrackerProps> = ({ logs, onLogsUpdate
 
       {/* Log Action Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-scaleUp">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-3 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Log Clean-Air Action"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowModal(false);
+          }}
+        >
+          <div className="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 animate-scaleUp">
             <h3 className="text-base font-bold text-slate-900">Log Clean-Air Action</h3>
 
             <form onSubmit={handleAddAction} className="space-y-4">

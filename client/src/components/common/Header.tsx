@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Wind,
   MapPin,
@@ -12,6 +12,9 @@ import {
   Download,
   RefreshCw,
   Bell,
+  Clock,
+  Menu,
+  X,
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -43,6 +46,8 @@ export const Header: React.FC<HeaderProps> = ({
   unreadAlertCount = 0,
   onOpenAlerts,
 }) => {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   const tabs = [
     { id: 'dashboard', label: 'Dashboard', icon: Wind },
     { id: 'routine', label: 'Daily Routine', icon: Calendar },
@@ -51,95 +56,62 @@ export const Header: React.FC<HeaderProps> = ({
     { id: 'impact', label: 'Impact Tracker', icon: BarChart3 },
   ];
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen]);
+
+  const handleSelectTab = (tabId: string) => {
+    setActiveTab(tabId);
+    setMobileMenuOpen(false);
+  };
+
   return (
-    <header className="bg-white/85 backdrop-blur-md border-b border-slate-200/80 transition-all">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 gap-3">
-          {/* Logo & Brand */}
-          <div className="flex items-center gap-3 cursor-pointer shrink-0" onClick={() => setActiveTab('dashboard')}>
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-600 via-teal-500 to-cyan-400 flex items-center justify-center text-white shadow-md shadow-sky-500/20">
+    <header className="bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+      {/* Row 1: Branding & Global Action Controls */}
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between min-h-[60px] py-2 gap-2">
+          {/* Logo & Brand Group */}
+          <button
+            type="button"
+            onClick={() => handleSelectTab('dashboard')}
+            className="flex items-center gap-2.5 sm:gap-3 text-left min-w-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+          >
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-sky-600 via-teal-500 to-cyan-400 flex items-center justify-center text-white shadow-md shadow-sky-500/20 shrink-0">
               <Wind className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="text-xl font-bold tracking-tight bg-gradient-to-r from-sky-800 to-teal-700 bg-clip-text text-transparent">
+                <span className="text-lg sm:text-xl font-bold tracking-tight bg-gradient-to-r from-sky-800 to-teal-700 bg-clip-text text-transparent truncate">
                   BreatheWise
                 </span>
-                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 hidden sm:inline-flex">
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 hidden sm:inline-flex shrink-0">
                   Local-First PWA
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 hidden sm:block">Clean-air intelligence for winter smog resilience</p>
+              <p className="text-[11px] text-slate-500 hidden md:block truncate">
+                Clean-air intelligence for winter smog resilience
+              </p>
             </div>
-          </div>
+          </button>
 
-          {/* Active Location + Connectivity & Last Update Status */}
-          <div className="hidden md:flex items-center gap-2 min-w-0">
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 text-xs font-medium border border-slate-200 truncate">
-              <MapPin className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-              <strong className="text-slate-900 truncate">{cityName}</strong>
-            </div>
-
-            <div
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${
-                isOffline
-                  ? 'bg-amber-50 text-amber-900 border-amber-300'
-                  : 'bg-emerald-50 text-emerald-800 border-emerald-200'
-              }`}
-              title={
-                lastUpdatedLabel
-                  ? `Last successful pollution update: ${lastUpdatedLabel}`
-                  : 'No live update recorded yet'
-              }
-            >
-              {isOffline ? (
-                <WifiOff className="w-3 h-3 text-amber-600 shrink-0" />
-              ) : (
-                <Wifi className="w-3 h-3 text-emerald-600 shrink-0" />
-              )}
-              <span>{isOffline ? 'Offline' : 'Online'}</span>
-              {lastUpdatedLabel && (
-                <span className="text-[10px] font-normal opacity-80 hidden xl:inline">
-                  • Updated {lastUpdatedLabel}
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Nav Tabs (Desktop) */}
-          <nav className="hidden lg:flex items-center gap-1">
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  type="button"
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
-                    isActive
-                      ? 'bg-sky-50 text-sky-700 font-bold border border-sky-200/70 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                  }`}
-                >
-                  <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-sky-600' : 'text-slate-400'}`} />
-                  {tab.label}
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Install, Update & Assistant Action Buttons */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Action Controls Group */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {updateAvailable && onApplyUpdate && (
               <button
                 type="button"
                 onClick={onApplyUpdate}
-                className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-bold text-amber-900 bg-amber-100 border border-amber-300 hover:bg-amber-200/80 transition-all shadow-sm"
+                className="hidden md:inline-flex items-center gap-1.5 h-9 px-2.5 rounded-xl text-xs font-bold text-amber-900 bg-amber-100 border border-amber-300 hover:bg-amber-200/80 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                 title="Activate new offline version without losing saved local data"
               >
                 <RefreshCw className="w-3.5 h-3.5 text-amber-700" />
-                <span className="hidden sm:inline">Update Ready</span>
+                <span>Update Ready</span>
               </button>
             )}
 
@@ -147,11 +119,11 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={onInstallApp}
-                className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-sky-800 bg-sky-50 border border-sky-200 hover:bg-sky-100 transition-all shadow-sm"
+                className="hidden md:inline-flex items-center gap-1.5 h-9 px-2.5 rounded-xl text-xs font-semibold text-sky-800 bg-sky-50 border border-sky-200 hover:bg-sky-100 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                 title="Install BreatheWise app for offline access"
               >
                 <Download className="w-3.5 h-3.5 text-sky-600" />
-                <span className="hidden xl:inline">Install App</span>
+                <span>Install App</span>
               </button>
             )}
 
@@ -159,8 +131,12 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={onOpenAlerts}
-                className="relative p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-sky-700 hover:border-sky-300 hover:bg-sky-50 transition-all shadow-sm"
-                aria-label={unreadAlertCount > 0 ? `Open pollution alerts (${unreadAlertCount} unread)` : 'Open pollution alerts'}
+                className="relative inline-flex items-center justify-center h-9 w-9 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-sky-700 hover:border-sky-300 hover:bg-sky-50 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                aria-label={
+                  unreadAlertCount > 0
+                    ? `Open pollution alerts (${unreadAlertCount} unread)`
+                    : 'Open pollution alerts'
+                }
                 title="Pollution alerts & preferences"
               >
                 <Bell className="w-4 h-4" />
@@ -175,34 +151,32 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={onOpenAssistant}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-700 hover:to-teal-700 shadow-sm shadow-sky-600/25 transition-all transform active:scale-95"
+              className="inline-flex items-center gap-1.5 h-9 px-3 sm:px-3.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-700 hover:to-teal-700 shadow-sm shadow-sky-600/25 transition-all active:scale-95 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              aria-label="Ask AI Advisor"
             >
-              <MessageSquare className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Ask Gemini Advisor</span>
-              <span className="sm:hidden">Advisor</span>
+              <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">Ask AI Advisor</span>
+              <span className="sm:hidden">AI</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-nav-menu"
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              className="lg:hidden inline-flex items-center justify-center h-10 w-10 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile Connectivity & Update Bar */}
-        <div className="flex md:hidden items-center justify-between gap-2 pb-1.5 text-[11px]">
-          <span
-            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full font-semibold border ${
-              isOffline
-                ? 'bg-amber-50 text-amber-900 border-amber-300'
-                : 'bg-emerald-50 text-emerald-800 border-emerald-200'
-            }`}
-          >
-            {isOffline ? <WifiOff className="w-3 h-3 text-amber-600" /> : <Wifi className="w-3 h-3 text-emerald-600" />}
-            <span>{isOffline ? 'Offline' : 'Online'}</span>
-          </span>
-          {lastUpdatedLabel && (
-            <span className="text-slate-500 truncate">Last update: {lastUpdatedLabel}</span>
-          )}
-        </div>
-
-        {/* Mobile Navigation bar */}
-        <div className="flex lg:hidden overflow-x-auto py-2 border-t border-slate-100 gap-2 no-scrollbar">
+        {/* Row 2: Dedicated Desktop Primary Navigation Row */}
+        <nav
+          aria-label="Primary navigation"
+          className="hidden lg:flex items-center gap-1.5 border-t border-slate-100 py-2"
+        >
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -210,18 +184,120 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                onClick={() => handleSelectTab(tab.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`inline-flex items-center gap-2 min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                   isActive
-                    ? 'bg-sky-50 text-sky-700 border border-sky-200'
-                    : 'text-slate-600 hover:bg-slate-50'
+                    ? 'bg-sky-50 text-sky-800 font-bold border border-sky-200/80 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 border border-transparent'
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-sky-600' : 'text-slate-400'}`} />
-                {tab.label}
+                <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-sky-600' : 'text-slate-400'}`} />
+                <span>{tab.label}</span>
               </button>
             );
           })}
+        </nav>
+      </div>
+
+      {/* Collapsible Mobile Hamburger Menu */}
+      {mobileMenuOpen && (
+        <nav
+          id="mobile-nav-menu"
+          aria-label="Mobile navigation"
+          className="lg:hidden border-t border-slate-200 bg-white px-3 sm:px-6 py-3 space-y-1.5 shadow-inner"
+        >
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                type="button"
+                key={tab.id}
+                onClick={() => handleSelectTab(tab.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`w-full flex items-center gap-3 min-h-[44px] px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                  isActive
+                    ? 'bg-sky-50 text-sky-800 font-bold border border-sky-200'
+                    : 'text-slate-700 hover:bg-slate-50 border border-transparent'
+                }`}
+              >
+                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-sky-600' : 'text-slate-400'}`} />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+
+          {((canInstall && onInstallApp) || (updateAvailable && onApplyUpdate)) && (
+            <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-2">
+              {updateAvailable && onApplyUpdate && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onApplyUpdate();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-amber-900 bg-amber-100 border border-amber-300"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Update Ready</span>
+                </button>
+              )}
+              {canInstall && onInstallApp && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onInstallApp();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-sky-800 bg-sky-50 border border-sky-200"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Install App</span>
+                </button>
+              )}
+            </div>
+          )}
+        </nav>
+      )}
+
+      {/* Row 3: Compact Status Strip (outside primary navigation) */}
+      <div
+        aria-label="Location and data status"
+        className="bg-slate-50/95 border-t border-slate-200/70"
+      >
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px]">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1.5 text-slate-700 font-medium min-w-0">
+              <MapPin className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+              <span className="text-slate-500 hidden sm:inline">Location:</span>
+              <strong className="text-slate-900 truncate max-w-[160px] sm:max-w-[260px]">{cityName}</strong>
+            </span>
+          </div>
+
+          <div className="flex items-center flex-wrap gap-x-3 gap-y-1">
+            <span
+              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full font-semibold border ${
+                isOffline
+                  ? 'bg-amber-50 text-amber-900 border-amber-300'
+                  : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+              }`}
+            >
+              {isOffline ? (
+                <WifiOff className="w-3 h-3 text-amber-600 shrink-0" />
+              ) : (
+                <Wifi className="w-3 h-3 text-emerald-600 shrink-0" />
+              )}
+              <span>{isOffline ? 'Offline' : 'Online'}</span>
+            </span>
+
+            {lastUpdatedLabel && (
+              <span className="inline-flex items-center gap-1 text-slate-600 whitespace-nowrap">
+                <Clock className="w-3 h-3 text-slate-400 shrink-0" />
+                <span>Last update: {lastUpdatedLabel}</span>
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </header>

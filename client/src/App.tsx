@@ -38,6 +38,7 @@ import {
   getBrowserNotificationPermission,
   markAlertRead,
   markAllAlertsRead,
+  purgeSimulatedAlerts,
   requestBrowserNotificationPermission,
 } from './services/alerts';
 import { generateLocalGroundedRoutine, fetchPersonalizedRoutine } from './services/api';
@@ -52,7 +53,7 @@ import { AlertPreferences, PollutionAlert } from './types/alerts';
 import { HouseholdProfile } from './types/profile';
 import { DailyPersonalizedRoutine } from './types/routine';
 import { ImpactActionLog } from './types/impact';
-import { Loader2, Sparkles, AlertTriangle, RefreshCw, FileText, WifiOff } from 'lucide-react';
+import { Loader2, AlertTriangle, RefreshCw, FileText, WifiOff } from 'lucide-react';
 
 const CACHE_TTL_MS = 15 * 60 * 1000;
 
@@ -99,6 +100,20 @@ export const App: React.FC = () => {
   const alertsRef = useRef<PollutionAlert[]>(alerts);
   alertsRef.current = alerts;
   const cooldownsRef = useRef<Record<string, number>>(getStoredAlertCooldowns());
+
+  const clearSimulatedAlertState = () => {
+    const hasSimulatedAlert = alertsRef.current.some((a) => a.isSimulated);
+    const hasSimulatedCooldown = Object.keys(cooldownsRef.current).some(
+      (key) => key.includes(':sim:') || key.endsWith(':sim')
+    );
+    if (!hasSimulatedAlert && !hasSimulatedCooldown) return;
+    const cleaned = purgeSimulatedAlerts(alertsRef.current, cooldownsRef.current);
+    alertsRef.current = cleaned.alerts;
+    cooldownsRef.current = cleaned.cooldowns;
+    setAlerts(cleaned.alerts);
+    saveStoredAlerts(cleaned.alerts);
+    saveStoredAlertCooldowns(cleaned.cooldowns);
+  };
 
   useEffect(() => {
     return subscribePwaState(setPwaState);
@@ -166,6 +181,9 @@ export const App: React.FC = () => {
           city: cityName || persisted.city,
           stateCountry: stateCountry || persisted.stateCountry,
         };
+        if (!userSelectedDemoRef.current && !offlineData.isFallback) {
+          clearSimulatedAlertState();
+        }
         setAirQuality(offlineData);
         setRoutine(generateLocalGroundedRoutine(targetProfile, offlineData));
         setLoadingAQ(false);
@@ -175,6 +193,9 @@ export const App: React.FC = () => {
 
       const lastSuccess = getLastSuccessfulAirQuality();
       if (lastSuccess) {
+        if (!userSelectedDemoRef.current && !lastSuccess.data.isFallback) {
+          clearSimulatedAlertState();
+        }
         setAirQuality(lastSuccess.data);
         setRoutine(generateLocalGroundedRoutine(targetProfile, lastSuccess.data));
         setApiError(
@@ -197,6 +218,9 @@ export const App: React.FC = () => {
     try {
       const data = await fetchAirQuality(lat, lon, cityName, stateCountry, options);
       if (requestId !== latestRequestId.current) return;
+      if (!userSelectedDemoRef.current && !data.isFallback) {
+        clearSimulatedAlertState();
+      }
       setAirQuality(data);
       setRoutine(generateLocalGroundedRoutine(targetProfile, data));
     } catch (e: any) {
@@ -215,6 +239,9 @@ export const App: React.FC = () => {
           city: cityName || persisted.city,
           stateCountry: stateCountry || persisted.stateCountry,
         };
+        if (!userSelectedDemoRef.current && !staleData.isFallback) {
+          clearSimulatedAlertState();
+        }
         setAirQuality(staleData);
         setRoutine(generateLocalGroundedRoutine(targetProfile, staleData));
         setApiError(
@@ -222,6 +249,9 @@ export const App: React.FC = () => {
         );
       } else if (matchesCurrentLocation) {
         const markedStale: AirQualityData = { ...currentAq, isStale: true, isCached: true };
+        if (!userSelectedDemoRef.current && !markedStale.isFallback) {
+          clearSimulatedAlertState();
+        }
         setAirQuality(markedStale);
         setRoutine(generateLocalGroundedRoutine(targetProfile, markedStale));
         setApiError(
@@ -287,6 +317,7 @@ export const App: React.FC = () => {
 
   const handleLocationSelect = (lat: number, lon: number, cityName: string, stateCountry?: string) => {
     userSelectedDemoRef.current = false;
+    clearSimulatedAlertState();
     const updatedProfile = { ...profile, cityName, latitude: lat, longitude: lon };
     setProfile(updatedProfile);
     saveStoredProfile(updatedProfile);
@@ -301,12 +332,14 @@ export const App: React.FC = () => {
 
   const handleRefreshLive = () => {
     userSelectedDemoRef.current = false;
+    clearSimulatedAlertState();
     void loadAQData(profile.latitude, profile.longitude, profile.cityName, undefined, { forceRefresh: true }, profile);
   };
 
   const handleLoadDemoFallback = () => {
     userSelectedDemoRef.current = true;
     latestRequestId.current += 1;
+    clearSimulatedAlertState();
     const fallback = getFallbackAirQuality(profile.cityName, profile.latitude, profile.longitude);
     setAirQuality(fallback);
     setRoutine(generateLocalGroundedRoutine(profile, fallback));
@@ -374,9 +407,10 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col selection:bg-teal-100 selection:text-teal-900">
-      {/* Unified Sticky Top Shell */}
-      <div className="sticky top-0 z-40">
-        <DisclaimerBanner />
+      <DisclaimerBanner />
+
+      {/* Sticky Header & Navigation Shell */}
+      <div className="sticky top-0 z-30">
         <Header
           activeTab={activeTab}
           setActiveTab={setActiveTab}
@@ -394,7 +428,7 @@ export const App: React.FC = () => {
       </div>
 
       {/* Primary Workspace Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
         {isOffline && (
           <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm">
             <div className="flex items-center gap-2.5">
@@ -552,19 +586,6 @@ export const App: React.FC = () => {
         airQuality={airQuality}
         profile={profile}
       />
-
-      {/* Floating Action Button (Mobile & Desktop quick access) */}
-      {!isAssistantOpen && (
-        <button
-          type="button"
-          onClick={() => setIsAssistantOpen(true)}
-          className="fixed bottom-6 right-6 z-30 flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-gradient-to-r from-sky-600 via-teal-600 to-sky-700 text-white font-bold text-xs shadow-xl shadow-sky-600/30 hover:scale-105 active:scale-95 transition-all group"
-          title="Open Gemini Clean-Air Advisor"
-        >
-          <Sparkles className="w-4 h-4 text-teal-200 group-hover:rotate-12 transition-transform" />
-          <span>Ask AI Advisor</span>
-        </button>
-      )}
 
       {/* Clean Modern Footer */}
       <footer className="bg-white border-t border-slate-200/80 py-6 text-xs text-slate-500">

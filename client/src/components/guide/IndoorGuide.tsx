@@ -280,11 +280,11 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality })
 
       {/* CRITICAL SAFETY SECTION: The Plant Myth Buster */}
       <Card className="border-2 border-rose-300 bg-gradient-to-r from-rose-50/70 via-amber-50/50 to-white">
-        <div className="flex items-start gap-4">
+        <div className="flex flex-col sm:flex-row items-start gap-3.5 sm:gap-4">
           <div className="w-11 h-11 rounded-2xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-rose-600/20">
             <AlertOctagon className="w-6 h-6" />
           </div>
-          <div className="space-y-2">
+          <div className="space-y-2 min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-rose-200 text-rose-900">
                 Scientific Myth-Buster &amp; Safety Warning
@@ -344,17 +344,19 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality })
               {card.content}
 
               {/* Apply / Understood toggle */}
-              <div
+              <button
+                type="button"
+                aria-pressed={isAcked}
                 onClick={() => handleToggleAck(card.id)}
-                className={`flex items-center gap-2 mt-2 pt-2 border-t border-slate-100 cursor-pointer text-xs font-semibold transition-colors ${
-                  isAcked ? 'text-emerald-700' : 'text-slate-500 hover:text-teal-700'
+                className={`w-full text-left flex items-center gap-2 min-h-[40px] mt-2 pt-2 border-t border-slate-100 cursor-pointer text-xs font-semibold transition-colors rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                  isAcked ? 'text-emerald-700' : 'text-slate-600 hover:text-teal-700'
                 }`}
               >
                 {isAcked ? (
                   <>
                     <CheckSquare className="w-4 h-4 text-emerald-600 shrink-0" />
                     <span>Applied &amp; Understood</span>
-                    <Trash2 className="w-3 h-3 ml-auto text-slate-400 hover:text-rose-500" />
+                    <Trash2 className="w-3.5 h-3.5 ml-auto text-slate-400 hover:text-rose-500" />
                   </>
                 ) : (
                   <>
@@ -362,7 +364,7 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality })
                     <span>Mark as Applied / Understood</span>
                   </>
                 )}
-              </div>
+              </button>
             </Card>
           );
         })}

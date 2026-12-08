@@ -4,9 +4,9 @@ export function getAQIBand(pm25: number): AQIBandInfo {
   if (typeof pm25 !== 'number' || !Number.isFinite(pm25) || pm25 < 0) {
     return {
       category: 'Moderate',
-      color: '#f59e0b',
+      color: '#B45309',
       bgLight: 'bg-amber-50',
-      textColor: 'text-amber-800',
+      textColor: 'text-amber-900',
       badgeBg: 'bg-amber-100',
       badgeBorder: 'border-amber-300',
       summary: 'Live PM2.5 data is currently unavailable or invalid. Exercise general smog-season precautions.',
@@ -19,15 +19,15 @@ export function getAQIBand(pm25: number): AQIBandInfo {
   if (pm25 <= 30) {
     return {
       category: 'Good',
-      color: '#10b981',
+      color: '#047857',
       bgLight: 'bg-emerald-50',
-      textColor: 'text-emerald-700',
+      textColor: 'text-emerald-900',
       badgeBg: 'bg-emerald-100',
       badgeBorder: 'border-emerald-300',
       summary:
         pm25 <= 15
-          ? 'Relatively low particulate concentration (within WHO 24-hr guideline of 15 μg/m³).'
-          : 'Relatively lower particulate concentration, though still above the WHO 24-hr guideline (15 μg/m³).',
+          ? 'Relatively low particulate concentration (within WHO 24-hr guideline of 15 µg/m³).'
+          : 'Relatively lower particulate concentration, though still above the WHO 24-hr guideline (15 µg/m³).',
       maskRecommendation:
         pm25 <= 15
           ? 'No mask generally needed outdoors; sensitive individuals may still wear one in heavy traffic.'
@@ -38,9 +38,9 @@ export function getAQIBand(pm25: number): AQIBandInfo {
   } else if (pm25 <= 60) {
     return {
       category: 'Moderate',
-      color: '#f59e0b',
+      color: '#B45309',
       bgLight: 'bg-amber-50',
-      textColor: 'text-amber-800',
+      textColor: 'text-amber-900',
       badgeBg: 'bg-amber-100',
       badgeBorder: 'border-amber-300',
       summary: 'Moderate particulate concentration. Minor breathing discomfort possible for sensitive individuals.',
@@ -51,9 +51,9 @@ export function getAQIBand(pm25: number): AQIBandInfo {
   } else if (pm25 <= 90) {
     return {
       category: 'Poor',
-      color: '#f97316',
+      color: '#C2410C',
       bgLight: 'bg-orange-50',
-      textColor: 'text-orange-800',
+      textColor: 'text-orange-900',
       badgeBg: 'bg-orange-100',
       badgeBorder: 'border-orange-300',
       summary: 'Breathing discomfort to people with lung/heart disease, children and older adults.',
@@ -64,9 +64,9 @@ export function getAQIBand(pm25: number): AQIBandInfo {
   } else if (pm25 <= 150) {
     return {
       category: 'Unhealthy',
-      color: '#ef4444',
+      color: '#DC2626',
       bgLight: 'bg-rose-50',
-      textColor: 'text-rose-800',
+      textColor: 'text-rose-900',
       badgeBg: 'bg-rose-100',
       badgeBorder: 'border-rose-300',
       summary: 'Respiratory irritation likely on prolonged exposure; significant effect on vulnerable groups.',
@@ -77,9 +77,9 @@ export function getAQIBand(pm25: number): AQIBandInfo {
   } else if (pm25 <= 250) {
     return {
       category: 'Severe',
-      color: '#8b5cf6',
+      color: '#7C3AED',
       bgLight: 'bg-purple-50',
-      textColor: 'text-purple-800',
+      textColor: 'text-purple-900',
       badgeBg: 'bg-purple-100',
       badgeBorder: 'border-purple-300',
       summary: 'Severe respiratory risk to healthy people; serious impact on sensitive groups.',

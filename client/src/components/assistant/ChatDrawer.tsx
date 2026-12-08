@@ -111,6 +111,15 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
     }
   }, [messages, isOpen, loading]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   const handleSend = async (textToSend?: string) => {
     const text = (textToSend || input).trim();
     if (!text || loading) return;
@@ -319,28 +328,36 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-sm transition-all animate-fadeIn">
-      <div className="w-full max-w-xl bg-white h-full shadow-2xl flex flex-col border-l border-slate-200 animate-slideLeft">
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-sm transition-all animate-fadeIn"
+      role="dialog"
+      aria-modal="true"
+      aria-label="BreatheWise Clean-Air Advisor"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="w-full sm:max-w-xl bg-white h-[100dvh] shadow-2xl flex flex-col border-l border-slate-200 overflow-hidden">
         {/* Chat Header */}
-        <div className="p-4 border-b border-slate-200/80 flex items-center justify-between bg-gradient-to-r from-sky-50 via-teal-50 to-white">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-600 to-teal-600 flex items-center justify-center text-white shadow-md shadow-sky-600/20 shrink-0">
+        <div className="p-3.5 sm:p-4 border-b border-slate-200/80 flex items-center justify-between gap-2 bg-gradient-to-r from-sky-50 via-teal-50 to-white">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-sky-600 to-teal-600 flex items-center justify-center text-white shadow-md shadow-sky-600/20 shrink-0">
               <Bot className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-sm font-bold text-slate-900">BreatheWise Clean-Air Advisor</h3>
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <h3 className="text-sm font-bold text-slate-900 truncate">BreatheWise Clean-Air Advisor</h3>
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
               </div>
-              <p className="text-[11px] text-slate-500">
-                Grounded with {activeCity} • PM2.5: {livePm25 !== null ? `${livePm25} μg/m³` : 'Unavailable'}
+              <p className="text-[11px] text-slate-500 truncate">
+                Grounded with {activeCity} • PM2.5: {livePm25 !== null ? `${livePm25} µg/m³` : 'Unavailable'}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/50 transition-colors"
+            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/50 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
             aria-label="Close advisor drawer"
           >
             <X className="w-5 h-5" />
@@ -348,13 +365,13 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
         </div>
 
         {/* Messages Body */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-5 bg-slate-50/40">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 space-y-4 sm:space-y-5 bg-slate-50/40">
           {/* Dynamic grounded welcome card */}
-          <div className="flex items-start gap-2.5">
+          <div className="flex items-start gap-2.5 min-w-0">
             <div className="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 border border-sky-200 flex items-center justify-center shrink-0 text-xs mt-1">
               <Bot className="w-3.5 h-3.5" />
             </div>
-            <div className="space-y-3 max-w-[92%] flex-1">
+            <div className="space-y-3 min-w-0 flex-1">
               {renderStructuredCard(welcomeStructured, 'ready')}
             </div>
           </div>
@@ -362,12 +379,12 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
           {messages.map((msg) => {
             if (msg.role === 'user') {
               return (
-                <div key={msg.id} className="flex items-start gap-2.5 flex-row-reverse">
+                <div key={msg.id} className="flex items-start gap-2.5 flex-row-reverse min-w-0">
                   <div className="w-7 h-7 rounded-lg bg-slate-800 text-white flex items-center justify-center shrink-0 text-xs">
                     <User className="w-3.5 h-3.5" />
                   </div>
-                  <div className="space-y-1 max-w-[85%] text-right">
-                    <div className="p-3.5 rounded-2xl bg-sky-600 text-white text-xs leading-relaxed rounded-tr-none shadow-sm text-left whitespace-pre-wrap">
+                  <div className="space-y-1 max-w-[85%] min-w-0 text-right">
+                    <div className="p-3 sm:p-3.5 rounded-2xl bg-sky-600 text-white text-xs leading-relaxed rounded-tr-none shadow-sm text-left whitespace-pre-wrap break-words">
                       {msg.userText}
                     </div>
                     <span className="text-[10px] text-slate-400 font-mono pr-1">{msg.timestamp}</span>
@@ -379,12 +396,12 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
             if (!msg.structured) return null;
 
             return (
-              <div key={msg.id} className="flex items-start gap-2.5">
+              <div key={msg.id} className="flex items-start gap-2.5 min-w-0">
                 <div className="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 border border-sky-200 flex items-center justify-center shrink-0 text-xs mt-1">
                   <Bot className="w-3.5 h-3.5" />
                 </div>
 
-                <div className="space-y-3 max-w-[92%] flex-1">
+                <div className="space-y-3 min-w-0 flex-1">
                   {renderStructuredCard(msg.structured, 'response')}
                   <span className="text-[10px] text-slate-400 font-mono pl-1">{msg.timestamp}</span>
                 </div>

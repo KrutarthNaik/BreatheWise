@@ -25,17 +25,17 @@ export const DailyRoutineCard: React.FC<DailyRoutineCardProps> = ({
   const renderSlot = (slot: RoutineSlot, iconComponent: React.ReactNode, borderColor: string, badgeBg: string) => {
     return (
       <Card className={`border-l-4 ${borderColor} space-y-4`}>
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <div className="flex items-center gap-3">
-            <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${badgeBg}`}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-100 pb-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${badgeBg}`}>
               {iconComponent}
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="text-base font-bold text-slate-900">{slot.slotName} Routine</h3>
               <span className="text-xs text-slate-500 font-mono">{slot.timeRange}</span>
             </div>
           </div>
-          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 hidden sm:block">
+          <span className="text-xs font-semibold px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 leading-snug sm:max-w-sm">
             {slot.summary}
           </span>
         </div>
@@ -107,12 +107,15 @@ export const DailyRoutineCard: React.FC<DailyRoutineCardProps> = ({
               const itemKey = `${slot.slotName}-${idx}`;
               const isDone = !!completedItems[itemKey];
               return (
-                <div
+                <button
+                  type="button"
                   key={idx}
+                  role="checkbox"
+                  aria-checked={isDone}
                   onClick={() => handleToggle(itemKey)}
-                  className={`flex items-start gap-2.5 p-2 rounded-lg cursor-pointer transition-all text-xs ${
+                  className={`w-full text-left flex items-start gap-2.5 min-h-[40px] p-2.5 rounded-lg cursor-pointer transition-all text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                     isDone
-                      ? 'bg-emerald-50/70 text-emerald-900 line-through opacity-75'
+                      ? 'bg-emerald-50/70 text-emerald-900 line-through opacity-80'
                       : 'hover:bg-slate-50 text-slate-800'
                   }`}
                 >
@@ -122,7 +125,7 @@ export const DailyRoutineCard: React.FC<DailyRoutineCardProps> = ({
                     <Square className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
                   )}
                   <span className="leading-snug">{action}</span>
-                </div>
+                </button>
               );
             })}
           </div>

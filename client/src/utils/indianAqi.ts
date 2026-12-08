@@ -14,6 +14,7 @@ export interface IndianAQICategoryInfo {
   category: IndianAQICategory;
   rangeLabel: string;
   color: string;
+  swatchTextColor: string;
   officialHex: string;
   badgeBg: string;
   badgeBorder: string;
@@ -178,7 +179,8 @@ export function getIndianAQICategoryInfo(aqi: number): IndianAQICategoryInfo {
     return {
       category: 'Good',
       rangeLabel: '0–50',
-      color: '#00B050',
+      color: '#047857',
+      swatchTextColor: '#ffffff',
       officialHex: '#00B050',
       badgeBg: 'bg-emerald-50',
       badgeBorder: 'border-emerald-300',
@@ -190,7 +192,8 @@ export function getIndianAQICategoryInfo(aqi: number): IndianAQICategoryInfo {
     return {
       category: 'Satisfactory',
       rangeLabel: '51–100',
-      color: '#65A30D',
+      color: '#4D7C0F',
+      swatchTextColor: '#ffffff',
       officialHex: '#92D050',
       badgeBg: 'bg-lime-50',
       badgeBorder: 'border-lime-300',
@@ -202,11 +205,12 @@ export function getIndianAQICategoryInfo(aqi: number): IndianAQICategoryInfo {
     return {
       category: 'Moderate',
       rangeLabel: '101–200',
-      color: '#EAB308',
+      color: '#FACC15',
+      swatchTextColor: '#0F172A',
       officialHex: '#FFFF00',
       badgeBg: 'bg-yellow-50',
       badgeBorder: 'border-yellow-300',
-      textColor: 'text-yellow-900',
+      textColor: 'text-yellow-950',
       advisory: 'Breathing discomfort possible for people with lung or heart disease, children, and older adults.',
     };
   }
@@ -214,11 +218,12 @@ export function getIndianAQICategoryInfo(aqi: number): IndianAQICategoryInfo {
     return {
       category: 'Poor',
       rangeLabel: '201–300',
-      color: '#F97316',
+      color: '#C2410C',
+      swatchTextColor: '#ffffff',
       officialHex: '#FF9900',
       badgeBg: 'bg-orange-50',
       badgeBorder: 'border-orange-300',
-      textColor: 'text-orange-900',
+      textColor: 'text-orange-950',
       advisory: 'Breathing discomfort on prolonged exposure; N95/FFP2 protection and indoor filtration advised.',
     };
   }
@@ -226,11 +231,12 @@ export function getIndianAQICategoryInfo(aqi: number): IndianAQICategoryInfo {
     return {
       category: 'Very Poor',
       rangeLabel: '301–400',
-      color: '#EF4444',
+      color: '#DC2626',
+      swatchTextColor: '#ffffff',
       officialHex: '#FF0000',
       badgeBg: 'bg-rose-50',
       badgeBorder: 'border-rose-300',
-      textColor: 'text-rose-900',
+      textColor: 'text-rose-950',
       advisory: 'Respiratory irritation likely on prolonged exposure; limit outdoor exertion and keep rooms sealed with HEPA filtration.',
     };
   }
@@ -238,6 +244,7 @@ export function getIndianAQICategoryInfo(aqi: number): IndianAQICategoryInfo {
     category: 'Severe',
     rangeLabel: '401–500',
     color: '#7F1D1D',
+    swatchTextColor: '#ffffff',
     officialHex: '#C00000',
     badgeBg: 'bg-red-100',
     badgeBorder: 'border-red-400',
@@ -473,6 +480,7 @@ export function calculateIndianNAQIFromAirQuality(data: AirQualityData): IndianN
 export interface StandardAQIBandDisplay {
   category: string;
   color: string;
+  swatchTextColor: string;
   badgeBg: string;
   badgeBorder: string;
   textColor: string;
@@ -484,7 +492,8 @@ export function getUSEPAAQIBandInfo(usAqi: number | null | undefined): StandardA
   if (usAqi <= 50) {
     return {
       category: 'Good',
-      color: '#10b981',
+      color: '#047857',
+      swatchTextColor: '#ffffff',
       badgeBg: 'bg-emerald-50',
       badgeBorder: 'border-emerald-300',
       textColor: 'text-emerald-900',
@@ -494,46 +503,51 @@ export function getUSEPAAQIBandInfo(usAqi: number | null | undefined): StandardA
   if (usAqi <= 100) {
     return {
       category: 'Moderate',
-      color: '#eab308',
+      color: '#FACC15',
+      swatchTextColor: '#0F172A',
       badgeBg: 'bg-yellow-50',
       badgeBorder: 'border-yellow-300',
-      textColor: 'text-yellow-900',
+      textColor: 'text-yellow-950',
       summary: 'US EPA AQI 51–100: Sensitive individuals should moderate prolonged outdoor exertion.',
     };
   }
   if (usAqi <= 150) {
     return {
       category: 'Unhealthy for Sensitive Groups',
-      color: '#f97316',
+      color: '#C2410C',
+      swatchTextColor: '#ffffff',
       badgeBg: 'bg-orange-50',
       badgeBorder: 'border-orange-300',
-      textColor: 'text-orange-900',
+      textColor: 'text-orange-950',
       summary: 'US EPA AQI 101–150: Children, seniors, and people with respiratory conditions should reduce outdoor exposure.',
     };
   }
   if (usAqi <= 200) {
     return {
       category: 'Unhealthy',
-      color: '#ef4444',
+      color: '#DC2626',
+      swatchTextColor: '#ffffff',
       badgeBg: 'bg-rose-50',
       badgeBorder: 'border-rose-300',
-      textColor: 'text-rose-900',
+      textColor: 'text-rose-950',
       summary: 'US EPA AQI 151–200: Elevated exposure risk for everyone; wear an N95 outdoors and filter indoor air.',
     };
   }
   if (usAqi <= 300) {
     return {
       category: 'Very Unhealthy',
-      color: '#8b5cf6',
+      color: '#7C3AED',
+      swatchTextColor: '#ffffff',
       badgeBg: 'bg-purple-50',
       badgeBorder: 'border-purple-300',
-      textColor: 'text-purple-900',
+      textColor: 'text-purple-950',
       summary: 'US EPA AQI 201–300: High exposure alert; avoid outdoor exercise and maintain sealed HEPA filtration.',
     };
   }
   return {
     category: 'Hazardous',
     color: '#7f1d1d',
+    swatchTextColor: '#ffffff',
     badgeBg: 'bg-red-100',
     badgeBorder: 'border-red-400',
     textColor: 'text-red-950',
@@ -546,7 +560,8 @@ export function getEuropeanAQIBandInfo(euAqi: number | null | undefined): Standa
   if (euAqi <= 20) {
     return {
       category: 'Good',
-      color: '#0d9488',
+      color: '#0F766E',
+      swatchTextColor: '#ffffff',
       badgeBg: 'bg-teal-50',
       badgeBorder: 'border-teal-300',
       textColor: 'text-teal-900',
@@ -556,7 +571,8 @@ export function getEuropeanAQIBandInfo(euAqi: number | null | undefined): Standa
   if (euAqi <= 40) {
     return {
       category: 'Fair',
-      color: '#65a30d',
+      color: '#4D7C0F',
+      swatchTextColor: '#ffffff',
       badgeBg: 'bg-lime-50',
       badgeBorder: 'border-lime-300',
       textColor: 'text-lime-900',
@@ -566,36 +582,40 @@ export function getEuropeanAQIBandInfo(euAqi: number | null | undefined): Standa
   if (euAqi <= 60) {
     return {
       category: 'Moderate',
-      color: '#eab308',
+      color: '#FACC15',
+      swatchTextColor: '#0F172A',
       badgeBg: 'bg-yellow-50',
       badgeBorder: 'border-yellow-300',
-      textColor: 'text-yellow-900',
+      textColor: 'text-yellow-950',
       summary: 'European AQI 41–60: Sensitive groups should consider reducing intense outdoor activity.',
     };
   }
   if (euAqi <= 80) {
     return {
       category: 'Poor',
-      color: '#f97316',
+      color: '#C2410C',
+      swatchTextColor: '#ffffff',
       badgeBg: 'bg-orange-50',
       badgeBorder: 'border-orange-300',
-      textColor: 'text-orange-900',
+      textColor: 'text-orange-950',
       summary: 'European AQI 61–80: Reduce outdoor physical exertion; N95 protection advised in traffic.',
     };
   }
   if (euAqi <= 100) {
     return {
       category: 'Very Poor',
-      color: '#ef4444',
+      color: '#DC2626',
+      swatchTextColor: '#ffffff',
       badgeBg: 'bg-rose-50',
       badgeBorder: 'border-rose-300',
-      textColor: 'text-rose-900',
+      textColor: 'text-rose-950',
       summary: 'European AQI 81–100: Avoid strenuous outdoor activity and run HEPA purifiers indoors.',
     };
   }
   return {
     category: 'Extremely Poor',
     color: '#7f1d1d',
+    swatchTextColor: '#ffffff',
     badgeBg: 'bg-red-100',
     badgeBorder: 'border-red-400',
     textColor: 'text-red-950',

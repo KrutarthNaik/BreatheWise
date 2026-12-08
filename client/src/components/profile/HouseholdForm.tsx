@@ -45,7 +45,7 @@ export const HouseholdForm: React.FC<HouseholdFormProps> = ({
 
         <button
           type="submit"
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-teal-600 text-white font-bold text-xs shadow-md shadow-sky-600/20 hover:from-sky-700 hover:to-teal-700 transition-all self-start sm:self-auto"
+          className="flex items-center justify-center gap-2 min-h-[40px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-teal-600 text-white font-bold text-xs shadow-md shadow-sky-600/20 hover:from-sky-700 hover:to-teal-700 transition-all self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
         >
           {savedToast ? (
             <>
@@ -70,24 +70,26 @@ export const HouseholdForm: React.FC<HouseholdFormProps> = ({
           </div>
 
           {/* Adults count stepper */}
-          <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/60">
-            <div>
+          <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200/60">
+            <div className="min-w-0">
               <span className="text-xs font-semibold text-slate-800 block">Number of Adults</span>
               <span className="text-[11px] text-slate-500">Including yourself</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
+                aria-label="Decrease adults"
                 onClick={() => setProfile({ ...profile, adults: Math.max(1, (profile.adults ?? 2) - 1) })}
-                className="w-7 h-7 rounded-lg bg-slate-200 text-slate-700 font-bold hover:bg-slate-300 transition-colors text-sm"
+                className="w-9 h-9 rounded-lg bg-slate-200 text-slate-700 font-bold hover:bg-slate-300 transition-colors text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               >
                 −
               </button>
-              <span className="font-bold text-slate-900 w-5 text-center text-sm">{profile.adults ?? 2}</span>
+              <span className="font-bold text-slate-900 w-6 text-center text-sm">{profile.adults ?? 2}</span>
               <button
                 type="button"
+                aria-label="Increase adults"
                 onClick={() => setProfile({ ...profile, adults: Math.min(10, (profile.adults ?? 2) + 1) })}
-                className="w-7 h-7 rounded-lg bg-slate-200 text-slate-700 font-bold hover:bg-slate-300 transition-colors text-sm"
+                className="w-9 h-9 rounded-lg bg-slate-200 text-slate-700 font-bold hover:bg-slate-300 transition-colors text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               >
                 +
               </button>
@@ -402,33 +404,35 @@ export const HouseholdForm: React.FC<HouseholdFormProps> = ({
 
               {profile.hasAirPurifier && (
                 <div className="pl-3 border-l-2 border-sky-300 space-y-2">
-                  <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="text-slate-700 font-medium">Number of active purifiers:</span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
+                        aria-label="Decrease purifiers"
                         onClick={() =>
                           setProfile({
                             ...profile,
                             purifierCount: Math.max(1, (Number.isFinite(profile.purifierCount) ? profile.purifierCount : 1) - 1),
                           })
                         }
-                        className="w-6 h-6 rounded bg-slate-200 text-slate-700 font-bold hover:bg-slate-300"
+                        className="w-9 h-9 rounded-lg bg-slate-200 text-slate-700 font-bold hover:bg-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                       >
                         -
                       </button>
-                      <span className="font-bold text-slate-900 w-4 text-center">
+                      <span className="font-bold text-slate-900 w-5 text-center">
                         {Number.isFinite(profile.purifierCount) ? Math.max(1, profile.purifierCount) : 1}
                       </span>
                       <button
                         type="button"
+                        aria-label="Increase purifiers"
                         onClick={() =>
                           setProfile({
                             ...profile,
                             purifierCount: Math.min(20, (Number.isFinite(profile.purifierCount) ? profile.purifierCount : 1) + 1),
                           })
                         }
-                        className="w-6 h-6 rounded bg-slate-200 text-slate-700 font-bold hover:bg-slate-300"
+                        className="w-9 h-9 rounded-lg bg-slate-200 text-slate-700 font-bold hover:bg-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                       >
                         +
                       </button>

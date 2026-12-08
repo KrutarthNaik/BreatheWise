@@ -117,21 +117,23 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onFocus={() => query.trim().length >= 2 && setIsOpen(true)}
+              aria-label="Search city or district"
               placeholder={`Search city or district (current: ${currentCity || 'Delhi'})...`}
-              className="w-full pl-10 pr-10 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 shadow-sm transition-all"
+              className="w-full min-h-[40px] pl-10 pr-10 py-2 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 shadow-sm transition-all"
             />
             {loading ? (
               <Loader2 className="w-4 h-4 text-sky-500 animate-spin absolute right-3.5" />
             ) : query.length > 0 ? (
               <button
                 type="button"
+                aria-label="Clear location search"
                 onClick={() => {
                   setQuery('');
                   setResults([]);
                   setSearchError(null);
                   setIsOpen(false);
                 }}
-                className="absolute right-3 p-0.5 text-slate-400 hover:text-slate-600 rounded-full"
+                className="absolute right-2.5 p-1.5 text-slate-400 hover:text-slate-600 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -140,7 +142,7 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
 
           {/* Dropdown Results */}
           {isOpen && (
-            <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden divide-y divide-slate-100 max-h-64 overflow-y-auto">
+            <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 overflow-hidden divide-y divide-slate-100 max-h-64 overflow-y-auto">
               {searchError ? (
                 <div className="p-4 text-center text-xs text-rose-700 space-y-1 bg-rose-50/70">
                   <p className="font-semibold">Location search failed</p>
@@ -189,7 +191,7 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
           type="button"
           onClick={handleUseCurrentLocation}
           disabled={geoLoading}
-          className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-800 text-xs font-semibold shadow-sm transition-all whitespace-nowrap disabled:opacity-60"
+          className="flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 rounded-xl border border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-800 text-xs font-semibold shadow-sm transition-all whitespace-nowrap disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
           title="Detect location using browser GPS"
         >
           {geoLoading ? (
@@ -226,20 +228,28 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
       {/* Quick Select Preset Pills and Demo Scenario */}
       <div className="flex items-center gap-2 flex-wrap">
         <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">Quick Presets:</span>
-        {POPULAR_CITIES.map((city) => (
-          <button
-            type="button"
-            key={city.name}
-            onClick={() => onSelectLocation(city.lat, city.lon, city.name, city.region)}
-            className={`text-xs px-2.5 py-1 rounded-lg border transition-all ${
-              !isDemoActive && safeCurrentCity.includes(city.name.toLowerCase())
-                ? 'bg-sky-100/70 border-sky-300 text-sky-900 font-bold'
-                : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
-            }`}
-          >
-            {city.name}
-          </button>
-        ))}
+        {POPULAR_CITIES.map((city) => {
+          const cityLower = city.name.toLowerCase();
+          const isCitySelected =
+            !isDemoActive &&
+            (safeCurrentCity === cityLower ||
+              safeCurrentCity.includes(cityLower) ||
+              (cityLower === 'delhi ncr' && safeCurrentCity === 'delhi'));
+          return (
+            <button
+              type="button"
+              key={city.name}
+              onClick={() => onSelectLocation(city.lat, city.lon, city.name, city.region)}
+              className={`min-h-[34px] text-xs px-2.5 py-1 rounded-lg border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                isCitySelected
+                  ? 'bg-sky-100/70 border-sky-300 text-sky-900 font-bold'
+                  : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+              }`}
+            >
+              {city.name}
+            </button>
+          );
+        })}
 
         {onLoadDemoSimulation && (
           <>
@@ -247,12 +257,12 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
             <button
               type="button"
               onClick={onLoadDemoSimulation}
-              className={`text-xs px-2.5 py-1 rounded-lg border transition-all flex items-center gap-1.5 ${
+              className={`min-h-[34px] text-xs px-2.5 py-1 rounded-lg border transition-all flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
                 isDemoActive
                   ? 'bg-amber-100 border-amber-400 text-amber-950 font-bold shadow-sm ring-1 ring-amber-400'
                   : 'bg-amber-50/80 border-amber-300 text-amber-800 hover:bg-amber-100 hover:border-amber-400 font-medium'
               }`}
-              title="Activate simulated severe-winter-smog demo scenario (PM2.5: 225 μg/m³) for testing recommendations"
+              title="Activate simulated severe-winter-smog demo scenario (PM2.5: 225 µg/m³) for testing recommendations"
             >
               <span>⚡</span>
               <span>{isDemoActive ? 'Simulated Smog Active (Demo)' : 'Demo Scenario: Severe Winter Smog'}</span>

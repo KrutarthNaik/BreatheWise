@@ -319,7 +319,7 @@ export function toggleImpactLogCompleted(id: string): ImpactActionLog[] {
 
 export function clearImpactLogs(): void {
   try {
-    localStorage.removeItem(IMPACT_LOGS_KEY);
+    localStorage.setItem(IMPACT_LOGS_KEY, JSON.stringify([]));
     localStorage.removeItem(IMPACT_COMPLETED_KEY);
   } catch (e) {
     console.error('Error clearing impact logs', e);

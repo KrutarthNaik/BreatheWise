@@ -205,7 +205,8 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
               type="button"
               onClick={onRefresh}
               disabled={isRefreshing || isOffline}
-              className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-sky-600 hover:border-sky-300 hover:bg-sky-50 transition-all disabled:opacity-50"
+              aria-label={isOffline ? 'Reconnect to refresh live Open-Meteo data' : 'Refresh live air quality data'}
+              className="inline-flex items-center justify-center min-h-[34px] min-w-[34px] p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-sky-600 hover:border-sky-300 hover:bg-sky-50 transition-all disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               title={isOffline ? 'Reconnect to refresh live Open-Meteo data' : 'Fetch fresh live air quality data from Open-Meteo'}
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-sky-600' : ''}`} />
@@ -215,23 +216,23 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
       </div>
 
       {/* Primary Pollutants: PM2.5 & PM10 in micrograms per cubic metre */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 items-stretch">
         {/* Left: PM2.5 Hero Display */}
-        <div className="flex items-center gap-5 p-4 rounded-xl bg-slate-50/80 border border-slate-100">
+        <div className="flex items-center gap-3.5 sm:gap-5 p-3.5 sm:p-4 rounded-xl bg-slate-50/80 border border-slate-100 min-w-0">
           <div
-            className="w-20 h-20 rounded-2xl flex flex-col items-center justify-center text-white shrink-0 shadow-md"
+            className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex flex-col items-center justify-center text-white shrink-0 shadow-md"
             style={{ backgroundColor: band.color }}
           >
-            <span className="text-2xl font-black tracking-tight">{pm25 !== null ? pm25 : 'N/A'}</span>
-            <span className="text-[10px] font-semibold tracking-wider uppercase opacity-90">μg/m³</span>
+            <span className="text-xl sm:text-2xl font-black tracking-tight">{pm25 !== null ? pm25 : 'N/A'}</span>
+            <span className="text-[10px] font-semibold tracking-wider opacity-95">µg/m³</span>
           </div>
-          <div className="space-y-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <div className="space-y-1 min-w-0 flex-1">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">
               Fine Particulate (PM2.5)
             </span>
-            <p className="text-sm font-semibold text-slate-800 leading-snug">{band.summary}</p>
+            <p className="text-sm font-semibold text-slate-800 leading-snug break-words">{band.summary}</p>
             <p className="text-xs text-slate-500">
-              WHO 24-hr guideline: <strong className="text-slate-700">15 μg/m³</strong>
+              WHO 24-hr guideline: <strong className="text-slate-700">15 µg/m³</strong>
               {pm25 !== null && (
                 <>
                   {' '}
@@ -243,20 +244,20 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
         </div>
 
         {/* Right: PM10 Coarse Particulate */}
-        <div className="flex items-center gap-5 p-4 rounded-xl bg-slate-50/80 border border-slate-100">
-          <div className="w-20 h-20 rounded-2xl flex flex-col items-center justify-center bg-slate-700 text-white shrink-0 shadow-md">
-            <span className="text-2xl font-black tracking-tight">{pm10 !== null ? pm10 : 'N/A'}</span>
-            <span className="text-[10px] font-semibold tracking-wider uppercase opacity-90">μg/m³</span>
+        <div className="flex items-center gap-3.5 sm:gap-5 p-3.5 sm:p-4 rounded-xl bg-slate-50/80 border border-slate-100 min-w-0">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex flex-col items-center justify-center bg-slate-700 text-white shrink-0 shadow-md">
+            <span className="text-xl sm:text-2xl font-black tracking-tight">{pm10 !== null ? pm10 : 'N/A'}</span>
+            <span className="text-[10px] font-semibold tracking-wider opacity-95">µg/m³</span>
           </div>
-          <div className="space-y-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <div className="space-y-1 min-w-0 flex-1">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">
               Coarse Particulate (PM10)
             </span>
-            <p className="text-sm font-semibold text-slate-800 leading-snug">
-              Dust, fly-ash & vehicle brake/tire wear
+            <p className="text-sm font-semibold text-slate-800 leading-snug break-words">
+              Dust, fly-ash &amp; vehicle brake/tire wear
             </p>
             <p className="text-xs text-slate-500">
-              WHO 24-hr guideline: <strong className="text-slate-700">45 μg/m³</strong>
+              WHO 24-hr guideline: <strong className="text-slate-700">45 µg/m³</strong>
               {pm10 !== null ? (
                 <>
                   {' '}
@@ -271,72 +272,72 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
       </div>
 
       {/* Secondary Pollutants & Standard Indexes */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
-        <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100 space-y-1">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 text-xs">
+        <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100 space-y-1 min-w-0">
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
             NO₂ (Nitrogen Dioxide)
           </span>
-          <span className="text-base font-bold text-slate-800">
-            {no2 !== null && no2 !== undefined ? `${no2} μg/m³` : 'N/A'}
+          <span className="text-base font-bold text-slate-800 block truncate">
+            {no2 !== null && no2 !== undefined ? `${no2} µg/m³` : 'N/A'}
           </span>
           <span className="text-[10px] text-slate-500 block">Traffic combustion</span>
         </div>
 
-        <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100 space-y-1">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+        <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100 space-y-1 min-w-0">
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
             O₃ (Ground Ozone)
           </span>
-          <span className="text-base font-bold text-slate-800">
-            {o3 !== null && o3 !== undefined ? `${o3} μg/m³` : 'N/A'}
+          <span className="text-base font-bold text-slate-800 block truncate">
+            {o3 !== null && o3 !== undefined ? `${o3} µg/m³` : 'N/A'}
           </span>
           <span className="text-[10px] text-slate-500 block">Photochemical smog</span>
         </div>
 
-        <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100 space-y-1">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+        <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100 space-y-1 min-w-0">
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
             SO₂ (Sulphur Dioxide)
           </span>
-          <span className="text-base font-bold text-slate-800">
-            {so2 !== null && so2 !== undefined ? `${so2} μg/m³` : 'N/A'}
+          <span className="text-base font-bold text-slate-800 block truncate">
+            {so2 !== null && so2 !== undefined ? `${so2} µg/m³` : 'N/A'}
           </span>
           <span className="text-[10px] text-slate-500 block">Industrial emissions</span>
         </div>
 
-        <div className="p-3 rounded-xl bg-teal-50/70 border border-teal-200/80 space-y-1">
+        <div className="p-3 rounded-xl bg-teal-50/70 border border-teal-200/80 space-y-1 min-w-0">
           <span className="text-[10px] font-bold text-teal-800 uppercase tracking-wider block">
             Indian NAQI (Modeled)
           </span>
-          <span className="text-base font-bold text-teal-950">
+          <span className="text-base font-bold text-teal-950 block break-words">
             {naqi.available && naqi.aqi !== null ? `${naqi.aqi} (${naqi.category})` : 'Unavailable'}
           </span>
           <span className="text-[10px] text-teal-700 block">CPCB 24h/8h curve</span>
         </div>
 
-        <div className="p-3 rounded-xl bg-sky-50/60 border border-sky-100 space-y-1">
+        <div className="p-3 rounded-xl bg-sky-50/60 border border-sky-100 space-y-1 min-w-0">
           <span className="text-[10px] font-bold text-sky-700 uppercase tracking-wider block">
             European AQI (EAQI)
           </span>
-          <span className="text-base font-bold text-sky-950">
+          <span className="text-base font-bold text-sky-950 block">
             {data.current?.european_aqi ?? 'N/A'}
           </span>
-          <span className="text-[10px] text-sky-600 block">Copernicus CAMS index</span>
+          <span className="text-[10px] text-sky-700 block">Copernicus CAMS index</span>
         </div>
 
-        <div className="p-3 rounded-xl bg-indigo-50/60 border border-indigo-100 space-y-1">
+        <div className="p-3 rounded-xl bg-indigo-50/60 border border-indigo-100 space-y-1 min-w-0">
           <span className="text-[10px] font-bold text-indigo-700 uppercase tracking-wider block">
             US EPA AQI Equiv.
           </span>
-          <span className="text-base font-bold text-indigo-950">
+          <span className="text-base font-bold text-indigo-950 block">
             {data.current?.us_aqi ?? 'N/A'}
           </span>
-          <span className="text-[10px] text-indigo-600 block">US EPA standard curve</span>
+          <span className="text-[10px] text-indigo-700 block">US EPA standard curve</span>
         </div>
       </div>
 
       {/* Accessible AQI Standard Selector & Active Standard Breakdown */}
-      <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 space-y-3">
+      <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div>
+          <div className="min-w-0">
             <span className="text-xs font-bold text-slate-800 block">AQI Standard Comparison</span>
             <span className="text-[11px] text-slate-500">
               Switch regulatory scale without conflating Indian NAQI, US EPA AQI, and European EAQI.
@@ -346,7 +347,7 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
           <div
             role="tablist"
             aria-label="AQI Standard Selector"
-            className="inline-flex items-center gap-1 bg-slate-200/70 p-1 rounded-xl self-start sm:self-auto"
+            className="flex flex-wrap sm:inline-flex items-center gap-1 bg-slate-200/70 p-1 rounded-xl w-full sm:w-auto shrink-0"
           >
             {STANDARD_TABS.map((tab, idx) => {
               const isSelected = selectedStandard === tab.id;
@@ -361,7 +362,7 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
                   tabIndex={isSelected ? 0 : -1}
                   onClick={() => handleSelectStandard(tab.id)}
                   onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                  className={`flex-1 sm:flex-initial min-h-[34px] px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                     isSelected
                       ? 'bg-white text-sky-900 shadow-sm font-bold'
                       : 'text-slate-600 hover:text-slate-900'
@@ -382,17 +383,20 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
             aria-labelledby="aqi-tab-india_naqi"
             className="space-y-3 text-xs"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-xl border border-slate-200/70">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white p-3 rounded-xl border border-slate-200/70">
               {naqi.available && naqi.aqi !== null && naqi.categoryInfo ? (
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
                   <div
-                    className="w-12 h-12 rounded-xl flex flex-col items-center justify-center text-white font-black shadow-sm shrink-0"
-                    style={{ backgroundColor: naqi.categoryInfo.color }}
+                    className="w-12 h-12 rounded-xl flex flex-col items-center justify-center font-black shadow-sm shrink-0"
+                    style={{
+                      backgroundColor: naqi.categoryInfo.color,
+                      color: naqi.categoryInfo.swatchTextColor,
+                    }}
                   >
                     <span className="text-base leading-none">{naqi.aqi}</span>
                     <span className="text-[9px] uppercase opacity-90 mt-0.5">NAQI</span>
                   </div>
-                  <div className="space-y-0.5">
+                  <div className="space-y-0.5 min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span
                         className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${naqi.categoryInfo.badgeBg} ${naqi.categoryInfo.badgeBorder} ${naqi.categoryInfo.textColor}`}
@@ -409,9 +413,9 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
                   </div>
                 </div>
               ) : (
-                <div className="flex items-start gap-2 text-amber-900">
+                <div className="flex items-start gap-2 text-amber-900 min-w-0 flex-1">
                   <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                  <div>
+                  <div className="min-w-0">
                     <strong className="block text-xs">Indian NAQI Estimate Unavailable</strong>
                     <p className="text-[11px] text-amber-800 mt-0.5">
                       {naqi.unavailableReason ||
@@ -421,7 +425,7 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
                 </div>
               )}
 
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-900 border border-amber-200">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-900 border border-amber-200 max-w-full break-words">
                 {modelSourceLabel}
               </span>
             </div>
@@ -433,7 +437,7 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
                   return (
                     <div
                       key={id}
-                      className="p-2 rounded-lg bg-white border border-slate-200/70 text-[11px]"
+                      className="p-2 rounded-lg bg-white border border-slate-200/70 text-[11px] min-w-0"
                       title={sub.excludedReason || `${sub.validSamples} valid hourly samples`}
                     >
                       <div className="flex items-center justify-between text-slate-500 font-semibold">
@@ -445,7 +449,7 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
                       </div>
                       <div className="text-[10px] text-slate-500 truncate">
                         {sub.averageConcentration !== null
-                          ? `${sub.averageConcentration} ${sub.unit}`
+                          ? `${sub.averageConcentration} ${sub.unit.replace('μ', 'µ')}`
                           : `${sub.validSamples}/${sub.requiredMinSamples} hrs`}
                       </div>
                     </div>
@@ -456,7 +460,7 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
 
             <div className="p-2.5 rounded-lg bg-white border border-slate-200/80 text-[11px] text-slate-600 flex items-start gap-2">
               <Radio className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-              <span>
+              <span className="min-w-0">
                 <strong className="text-slate-800">Official Ground-Station Status (CPCB CAAQMS):</strong>{' '}
                 Unavailable — {officialReason}
               </span>
@@ -472,15 +476,15 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
             className="bg-white p-3 rounded-xl border border-slate-200/70 flex flex-wrap items-center justify-between gap-3 text-xs"
           >
             {usBand && data.current?.us_aqi !== null && data.current?.us_aqi !== undefined ? (
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div
-                  className="w-12 h-12 rounded-xl flex flex-col items-center justify-center text-white font-black shadow-sm shrink-0"
-                  style={{ backgroundColor: usBand.color }}
+                  className="w-12 h-12 rounded-xl flex flex-col items-center justify-center font-black shadow-sm shrink-0"
+                  style={{ backgroundColor: usBand.color, color: usBand.swatchTextColor }}
                 >
                   <span className="text-base leading-none">{data.current.us_aqi}</span>
                   <span className="text-[9px] uppercase opacity-90 mt-0.5">US AQI</span>
                 </div>
-                <div className="space-y-0.5">
+                <div className="space-y-0.5 min-w-0 flex-1">
                   <span
                     className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-bold border ${usBand.badgeBg} ${usBand.badgeBorder} ${usBand.textColor}`}
                   >
@@ -492,7 +496,7 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
             ) : (
               <span className="text-slate-600">US EPA AQI estimate is currently unavailable for this location.</span>
             )}
-            <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200">
+            <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200 max-w-full break-words">
               {modelSourceLabel}
             </span>
           </div>
@@ -506,15 +510,15 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
             className="bg-white p-3 rounded-xl border border-slate-200/70 flex flex-wrap items-center justify-between gap-3 text-xs"
           >
             {euBand && data.current?.european_aqi !== null && data.current?.european_aqi !== undefined ? (
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div
-                  className="w-12 h-12 rounded-xl flex flex-col items-center justify-center text-white font-black shadow-sm shrink-0"
-                  style={{ backgroundColor: euBand.color }}
+                  className="w-12 h-12 rounded-xl flex flex-col items-center justify-center font-black shadow-sm shrink-0"
+                  style={{ backgroundColor: euBand.color, color: euBand.swatchTextColor }}
                 >
                   <span className="text-base leading-none">{data.current.european_aqi}</span>
                   <span className="text-[9px] uppercase opacity-90 mt-0.5">EAQI</span>
                 </div>
-                <div className="space-y-0.5">
+                <div className="space-y-0.5 min-w-0 flex-1">
                   <span
                     className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-bold border ${euBand.badgeBg} ${euBand.badgeBorder} ${euBand.textColor}`}
                   >
@@ -526,7 +530,7 @@ export const AQIGaugeCard: React.FC<AQIGaugeCardProps> = ({
             ) : (
               <span className="text-slate-600">European EAQI estimate is currently unavailable for this location.</span>
             )}
-            <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-800 border border-sky-200">
+            <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-800 border border-sky-200 max-w-full break-words">
               {modelSourceLabel}
             </span>
           </div>
