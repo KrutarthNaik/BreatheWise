@@ -5,6 +5,7 @@ import { SearchLocation } from './components/dashboard/SearchLocation';
 import { AQIGaugeCard } from './components/dashboard/AQIGaugeCard';
 import { HourlyAQIChart } from './components/dashboard/HourlyAQIChart';
 import { QuickRecommendations } from './components/dashboard/QuickRecommendations';
+import { CleanAirReadinessCard } from './components/dashboard/CleanAirReadinessCard';
 import { HouseholdForm } from './components/profile/HouseholdForm';
 import { DailyRoutineCard } from './components/routine/DailyRoutineCard';
 import { IndoorGuide } from './components/guide/IndoorGuide';
@@ -18,6 +19,9 @@ import {
   getPersistedAirQuality,
 } from './services/openMeteo';
 import {
+  getGuideAcknowledged,
+  getIsProfileConfirmed,
+  getRoutineCompleted,
   getStoredAlertCooldowns,
   getStoredAlertPreferences,
   getStoredAlerts,
@@ -29,6 +33,7 @@ import {
   saveStoredAlerts,
   saveStoredProfile,
 } from './services/storage';
+import { calculateHouseholdReadiness } from './utils/readinessScore';
 import {
   BrowserNotificationPermission,
   clearAllAlerts,
@@ -68,6 +73,9 @@ export const App: React.FC = () => {
     generateLocalGroundedRoutine(profile, airQuality)
   );
   const [impactLogs, setImpactLogs] = useState<ImpactActionLog[]>(() => getStoredImpactLogs());
+  const [isProfileConfirmed, setIsProfileConfirmed] = useState<boolean>(() => getIsProfileConfirmed());
+  const [routineCompleted, setRoutineCompleted] = useState<Record<string, boolean>>(() => getRoutineCompleted());
+  const [guideAcknowledged, setGuideAcknowledged] = useState<Record<string, boolean>>(() => getGuideAcknowledged());
   const [activeTab, setActiveTab] = useState<string>('dashboard');
   const [isAssistantOpen, setIsAssistantOpen] = useState<boolean>(false);
   const [isAlertsOpen, setIsAlertsOpen] = useState<boolean>(false);
@@ -327,6 +335,7 @@ export const App: React.FC = () => {
 
   const handleProfileUpdated = (updated: HouseholdProfile) => {
     setProfile(updated);
+    setIsProfileConfirmed(getIsProfileConfirmed());
     setRoutine(generateLocalGroundedRoutine(updated, airQuality));
   };
 
@@ -404,6 +413,13 @@ export const App: React.FC = () => {
   const lastUpdatedLabel = !airQuality.isFallback
     ? airQuality.retrievalTimestamp
     : lastSuccessful?.data.retrievalTimestamp ?? null;
+  const readinessReport = calculateHouseholdReadiness({
+    profile,
+    isProfileConfirmed,
+    guideAcknowledged,
+    routineCompleted,
+    impactLogs,
+  });
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col selection:bg-teal-100 selection:text-teal-900">
@@ -518,6 +534,12 @@ export const App: React.FC = () => {
                 {/* Quick Immediate Action Cards */}
                 <QuickRecommendations data={airQuality} />
 
+                {/* Explainable Household Clean-Air Readiness Score */}
+                <CleanAirReadinessCard
+                  report={readinessReport}
+                  onNavigateTab={(tab) => setActiveTab(tab)}
+                />
+
                 {/* 24-Hour Diurnal Projection with Multi-Pollutant Selector */}
                 <HourlyAQIChart hourly={airQuality.hourly} />
               </>
@@ -533,6 +555,7 @@ export const App: React.FC = () => {
               airQuality={airQuality}
               profile={profile}
               onProfileUpdated={handleProfileUpdated}
+              onChecklistChange={setRoutineCompleted}
               onRefreshRoutine={handleRefreshRoutine}
               isRefreshing={isRefreshingRoutine}
             />
@@ -552,7 +575,11 @@ export const App: React.FC = () => {
         {/* TAB 4: INDOOR AIR QUALITY GUIDE */}
         {activeTab === 'guide' && (
           <div className="animate-fadeIn">
-            <IndoorGuide profile={profile} airQuality={airQuality} />
+            <IndoorGuide
+              profile={profile}
+              airQuality={airQuality}
+              onAcknowledgementsChange={setGuideAcknowledged}
+            />
           </div>
         )}
 

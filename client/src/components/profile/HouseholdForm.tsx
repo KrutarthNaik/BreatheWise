@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Home, Users, Bike, Flame, ShieldCheck, Check, Save, Cigarette, Clock } from 'lucide-react';
 import { HouseholdProfile } from '../../types/profile';
-import { sanitizeHouseholdProfile, saveStoredProfile } from '../../services/storage';
+import { markProfileConfirmed, sanitizeHouseholdProfile, saveStoredProfile } from '../../services/storage';
 import { getDefaultDepartureTime } from '../../utils/commutePlanner';
 import { Card } from '../common/Card';
 
@@ -26,6 +26,7 @@ export const HouseholdForm: React.FC<HouseholdFormProps> = ({
     const sanitized = sanitizeHouseholdProfile(profile);
     setProfile(sanitized);
     saveStoredProfile(sanitized);
+    markProfileConfirmed();
     onProfileUpdated(sanitized);
     setSavedToast(true);
     setTimeout(() => setSavedToast(false), 2500);

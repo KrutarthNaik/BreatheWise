@@ -10,6 +10,7 @@ import {
 } from '../types/alerts';
 
 const PROFILE_KEY = 'breathewise_household_profile';
+const PROFILE_CONFIRMED_KEY = 'bw_profile_confirmed_v1';
 const IMPACT_LOGS_KEY = 'breathewise_impact_logs';
 const IMPACT_COMPLETED_KEY = 'breathewise_impact_completed';
 const GUIDE_ACKNOWLEDGED_KEY = 'bw_guide_acknowledged';
@@ -151,6 +152,45 @@ export function getStoredProfile(): HouseholdProfile {
   } catch (e) {
     console.error('Error reading profile from localStorage', e);
     return DEFAULT_HOUSEHOLD_PROFILE;
+  }
+}
+
+export function markProfileConfirmed(): void {
+  try {
+    localStorage.setItem(PROFILE_CONFIRMED_KEY, 'true');
+  } catch (e) {
+    console.error('Error saving profile confirmation state', e);
+  }
+}
+
+export function getIsProfileConfirmed(): boolean {
+  try {
+    if (localStorage.getItem(PROFILE_CONFIRMED_KEY) === 'true') {
+      return true;
+    }
+    const raw = localStorage.getItem(PROFILE_KEY);
+    if (!raw) return false;
+    const parsed: unknown = JSON.parse(raw);
+    if (!isPlainObject(parsed)) return false;
+    const sanitized = sanitizeHouseholdProfile(parsed);
+    const d = DEFAULT_HOUSEHOLD_PROFILE;
+    const keysToCompare: Array<keyof HouseholdProfile> = [
+      'hasAirPurifier',
+      'hasHEPAFilter',
+      'hasN95Masks',
+      'hasKitchenExhaust',
+      'cookingFuel',
+      'ventilationHabit',
+      'hasIncenseBurning',
+      'hasIndoorSmoking',
+      'roomSizeSqft',
+      'preferredDepartureTime',
+      'commuteMode',
+      'commuteDurationMinutes',
+    ];
+    return keysToCompare.some((k) => sanitized[k] !== d[k]);
+  } catch {
+    return false;
   }
 }
 

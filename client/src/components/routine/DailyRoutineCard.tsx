@@ -28,6 +28,7 @@ interface DailyRoutineCardProps {
   airQuality?: AirQualityData;
   profile?: HouseholdProfile;
   onProfileUpdated?: (profile: HouseholdProfile) => void;
+  onChecklistChange?: (completed: Record<string, boolean>) => void;
   onRefreshRoutine?: () => void;
   isRefreshing?: boolean;
 }
@@ -37,6 +38,7 @@ export const DailyRoutineCard: React.FC<DailyRoutineCardProps> = ({
   airQuality,
   profile,
   onProfileUpdated,
+  onChecklistChange,
   onRefreshRoutine,
   isRefreshing = false,
 }) => {
@@ -78,6 +80,7 @@ export const DailyRoutineCard: React.FC<DailyRoutineCardProps> = ({
   const handleToggle = (key: string) => {
     const updated = toggleRoutineItem(key);
     setCompletedItems(updated);
+    onChecklistChange?.(updated);
   };
 
   const renderSlot = (slot: RoutineSlot, iconComponent: React.ReactNode, borderColor: string, badgeBg: string) => {

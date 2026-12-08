@@ -23,6 +23,7 @@ import { buildVentilationPlan } from '../../utils/ventilationPlanner';
 interface IndoorGuideProps {
   profile?: HouseholdProfile;
   airQuality?: AirQualityData;
+  onAcknowledgementsChange?: (ack: Record<string, boolean>) => void;
 }
 
 interface GuideCard {
@@ -33,12 +34,13 @@ interface GuideCard {
   content: React.ReactNode;
 }
 
-export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality }) => {
+export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality, onAcknowledgementsChange }) => {
   const [acknowledged, setAcknowledged] = useState<Record<string, boolean>>(() => getGuideAcknowledged());
 
   const handleToggleAck = (id: string) => {
     const updated = toggleGuideAcknowledged(id);
     setAcknowledged(updated);
+    onAcknowledgementsChange?.(updated);
   };
 
   const hasKidsOrElderly = profile ? profile.hasChildren || profile.hasElderly || profile.hasAsthmaOrRespiratory : false;
