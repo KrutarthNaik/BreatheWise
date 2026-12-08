@@ -14,13 +14,21 @@ import {
 import { ImpactActionLog, ImpactCategory } from '../../types/impact';
 import { addImpactLog, clearImpactLogs, computeImpactSummary, toggleImpactLogCompleted } from '../../services/storage';
 import { Card } from '../common/Card';
+import { WeeklyInsightsPanel } from './WeeklyInsightsPanel';
 
 interface ImpactTrackerProps {
   logs: ImpactActionLog[];
   onLogsUpdated: (logs: ImpactActionLog[]) => void;
+  airQualityFetchedAt?: number;
+  onHistoryCleared?: () => void;
 }
 
-export const ImpactTracker: React.FC<ImpactTrackerProps> = ({ logs, onLogsUpdated }) => {
+export const ImpactTracker: React.FC<ImpactTrackerProps> = ({
+  logs,
+  onLogsUpdated,
+  airQualityFetchedAt,
+  onHistoryCleared,
+}) => {
   const [showModal, setShowModal] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<ImpactCategory>('personal_exposure_reduction');
   const [actionTitle, setActionTitle] = useState('');
@@ -214,6 +222,16 @@ export const ImpactTracker: React.FC<ImpactTrackerProps> = ({ logs, onLogsUpdate
           <span className="text-[11px] text-slate-500 block">of {logs.length} actions ticked</span>
         </div>
       </div>
+
+      {/* Lightweight Weekly Clean-Air Insights & CSV Export */}
+      <WeeklyInsightsPanel
+        logs={logs}
+        refreshToken={airQualityFetchedAt}
+        onHistoryCleared={() => {
+          onLogsUpdated([]);
+          onHistoryCleared?.();
+        }}
+      />
 
       {/* Two Column Comparative Ledger */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

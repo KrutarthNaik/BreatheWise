@@ -1,5 +1,6 @@
 import { AirQualityData, AirQualityHourly, GeocodingResult } from '../types/airQuality';
 import { getOfficialStationStatus } from './aqProviders';
+import { recordDailyPollutionObservation } from './storage';
 
 const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes cache TTL
 const PERSISTENT_AQ_MAP_KEY = 'bw_aq_persistent_v1';
@@ -256,6 +257,7 @@ function saveToCache(lat: number, lon: number, data: AirQualityData) {
       .slice(0, MAX_PERSISTED_LOCATIONS);
     localStorage.setItem(PERSISTENT_AQ_MAP_KEY, JSON.stringify(Object.fromEntries(trimmedEntries)));
     localStorage.setItem(LAST_SUCCESS_AQ_KEY, JSON.stringify(entry));
+    recordDailyPollutionObservation(entry.data);
   } catch {
     // Ignore localStorage quota or security errors
   }

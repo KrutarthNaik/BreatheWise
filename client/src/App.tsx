@@ -592,6 +592,8 @@ export const App: React.FC = () => {
             <ImpactTracker
               logs={impactLogs}
               onLogsUpdated={setImpactLogs}
+              airQualityFetchedAt={airQuality.isFallback ? undefined : airQuality.fetchedAtMs}
+              onHistoryCleared={() => setRoutineCompleted(getRoutineCompleted())}
             />
           </div>
         )}
