@@ -82,9 +82,9 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
         effort: 'Low',
       },
       {
-        action: 'Review Your Personalized Routine & Ventilation Window',
-        reason: 'Airing rooms only when outdoor particulate concentrations dip limits smog ingress into living zones.',
-        personalExposureImpact: 'Helps clear indoor carbon dioxide while limiting PM2.5 entry.',
+        action: 'Review Your Personalized Routine & Forecast Ventilation Window',
+        reason: 'Airing rooms only when hourly outdoor pollutant forecasts dip limits smog ingress into living zones, while kitchen exhaust handles cooking fumes.',
+        personalExposureImpact: 'Supports fresh-air exchange when needed while limiting outdoor PM2.5 entry.',
         communityImpact: 'Neutral',
         effort: 'Low',
       },

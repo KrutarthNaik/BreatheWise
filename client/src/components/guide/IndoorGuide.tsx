@@ -18,7 +18,7 @@ import { Card } from '../common/Card';
 import { HouseholdProfile } from '../../types/profile';
 import { AirQualityData } from '../../types/airQuality';
 import { getGuideAcknowledged, toggleGuideAcknowledged } from '../../services/storage';
-import { getForecastLowerExposureWindow } from '../../services/api';
+import { buildVentilationPlan } from '../../utils/ventilationPlanner';
 
 interface IndoorGuideProps {
   profile?: HouseholdProfile;
@@ -41,14 +41,10 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality })
     setAcknowledged(updated);
   };
 
-  const pm25 = typeof airQuality?.current?.pm2_5 === 'number' && Number.isFinite(airQuality.current.pm2_5)
-    ? airQuality.current.pm2_5
-    : undefined;
   const hasKidsOrElderly = profile ? profile.hasChildren || profile.hasElderly || profile.hasAsthmaOrRespiratory : false;
 
-  // Forecast-derived lower-exposure ventilation window
-  const ventilationWindow =
-    getForecastLowerExposureWindow(airQuality) || '1:00 PM – 2:30 PM (typical midday inversion lift)';
+  // Forecast-driven dynamic ventilation plan (replaces fixed midday-only assumption)
+  const ventilationPlan = buildVentilationPlan(airQuality, profile);
 
   // CADR hint
   const cadrHint = profile?.roomSizeSqft
@@ -60,25 +56,51 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality })
   const guideCards: GuideCard[] = [
     {
       id: 'ventilation',
-      urgency: 'high',
+      urgency: ventilationPlan.status === 'no_suitable_window' ? 'critical' : 'high',
       icon: <Wind className="w-4 h-4 text-teal-600" />,
-      title: '1. The Diurnal Ventilation Rule',
+      title: '1. Forecast-Driven Ventilation & Airing Rules',
       content: (
         <div className="space-y-3 text-xs text-slate-600">
           <p className="leading-relaxed">
-            Never open windows early in the morning or late at night during winter smog. Ground radiative cooling creates an atmospheric
-            ceiling (temperature inversion) that traps industrial, diesel, and biomass smoke within 100 metres of the ground.
+            Time routine outdoor airing to lower-pollution periods in your hourly forecast rather than assuming a fixed clock hour. Do not seal occupied rooms indefinitely, and manage cooking/smoke plumes separately with immediate local exhaust.
           </p>
-          <div className="p-3 bg-teal-50/70 border border-teal-200/60 rounded-xl text-teal-950 space-y-1">
-            <strong className="block font-bold">Today's Recommended Airing Window:</strong>
-            <p>{ventilationWindow}</p>
-            <p className="text-teal-700 mt-1">Open opposing windows for 15 minutes, then seal and run purifier on High for 20 minutes.</p>
-          </div>
-          {pm25 && pm25 > 150 && (
-            <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-900">
-              <strong>Current PM2.5 is Severe ({pm25.toFixed(0)} μg/m³).</strong> Skip all natural ventilation today — maintain sealed filtration.
+
+          <div
+            className={`p-3 rounded-xl border space-y-1.5 ${
+              ventilationPlan.status === 'recommended_window'
+                ? 'bg-teal-50/80 border-teal-200 text-teal-950'
+                : 'bg-amber-50/80 border-amber-200 text-amber-950'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong className="font-bold">{ventilationPlan.headline}</strong>
+              {ventilationPlan.windowLabel && (
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-white/80 border border-current/20">
+                  {ventilationPlan.windowLabel}
+                </span>
+              )}
             </div>
-          )}
+            <p className="text-[11px] font-semibold">{ventilationPlan.concentrationSummary}</p>
+            <p className="leading-relaxed">{ventilationPlan.explanation}</p>
+            {ventilationPlan.warning && (
+              <p className="font-semibold text-rose-900 bg-rose-50/90 border border-rose-200 rounded-lg p-2">
+                {ventilationPlan.warning}
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
+              <strong className="text-slate-900 block mb-0.5">Routine Outdoor-Air Exchange:</strong>
+              <span>{ventilationPlan.routineVentilationGuidance}</span>
+            </div>
+            <div className="p-2.5 rounded-xl bg-amber-50/60 border border-amber-200/70 text-amber-950">
+              <strong className="block mb-0.5">Source-Control Exhaust (Immediate Need):</strong>
+              <span>{ventilationPlan.sourceControlGuidance}</span>
+            </div>
+          </div>
+
+          <p className="text-[11px] text-slate-500">{ventilationPlan.dataDisclaimer}</p>
         </div>
       ),
     },

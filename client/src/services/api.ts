@@ -1,6 +1,7 @@
 import { AirQualityData } from '../types/airQuality';
 import { HouseholdProfile } from '../types/profile';
 import { DailyPersonalizedRoutine } from '../types/routine';
+import { buildVentilationPlan } from '../utils/ventilationPlanner';
 
 export interface ChatMessage {
   role: 'user' | 'assistant' | 'system';
@@ -225,7 +226,10 @@ export async function fetchPersonalizedRoutine(request: AdvisorRequest): Promise
     if (!isValidRoutine(routine)) {
       throw new Error('Advisor API returned an invalid routine payload.');
     }
-    return routine;
+    return {
+      ...routine,
+      ventilationPlan: routine.ventilationPlan ?? buildVentilationPlan(request.airQuality, request.profile),
+    };
   } catch (err) {
     console.warn('Backend routine API unavailable, generating local grounded routine:', err);
     return generateLocalGroundedRoutine(request.profile, request.airQuality);
@@ -431,9 +435,16 @@ function getClientFallbackAssistantResponse(
         effort: 'Low',
       },
       {
-        action: 'Restrict Natural Ventilation to the Midday Window (1:00 PM – 2:30 PM) When Outdoor Levels Permit',
-        reason: 'Midday solar warming expands the atmospheric boundary layer, dispersing the nocturnal inversion blanket.',
-        personalExposureImpact: 'Clears accumulated indoor carbon dioxide while limiting early-morning soot ingress.',
+        action:
+          (() => {
+            const plan = buildVentilationPlan(request.airQuality, request.profile);
+            return plan.windowLabel && (plan.status === 'recommended_window' || plan.status === 'caution_window')
+              ? `Time Natural Ventilation to Forecast Lower-PM2.5 Window (${plan.windowLabel})`
+              : 'Time Natural Ventilation by Forecast and Keep Source Exhaust Separate';
+          })(),
+        reason:
+          'Using hourly atmospheric forecasts identifies lower outdoor particulate windows instead of assuming fixed times, while cooking or smoke plumes still require immediate local exhaust.',
+        personalExposureImpact: 'Supports fresh-air exchange when needed while limiting outdoor soot ingress.',
         communityImpact: 'Neutral',
         effort: 'Low',
       },
@@ -464,55 +475,11 @@ function getClientFallbackAssistantResponse(
   };
 }
 
-function parseForecastHour(rawTime: unknown): number | null {
-  if (typeof rawTime !== 'string' || !rawTime.trim()) return null;
-  const isoMatch = rawTime.match(/T(\d{2}):/);
-  if (isoMatch) {
-    const parsedHour = Number.parseInt(isoMatch[1], 10);
-    if (Number.isFinite(parsedHour) && parsedHour >= 0 && parsedHour <= 23) {
-      return parsedHour;
-    }
-  }
-  const dt = new Date(rawTime);
-  if (Number.isNaN(dt.getTime())) return null;
-  return dt.getHours();
-}
-
-function formatHour12(hour24: number): string {
-  const normalized = ((hour24 % 24) + 24) % 24;
-  const suffix = normalized >= 12 ? 'PM' : 'AM';
-  const h12 = normalized % 12 || 12;
-  return `${h12}:00 ${suffix}`;
-}
-
-export function getForecastLowerExposureWindow(aq?: AirQualityData): string | undefined {
-  const hourlyPm25 = aq?.hourly?.pm2_5 ?? [];
-  const hourlyTimes = aq?.hourly?.time ?? [];
-  const count = Math.min(24, hourlyPm25.length, hourlyTimes.length);
-  if (count === 0) return undefined;
-
-  let minVal = Infinity;
-  let minIdx = -1;
-  for (let i = 0; i < count; i++) {
-    const v = hourlyPm25[i];
-    if (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < minVal) {
-      minVal = v;
-      minIdx = i;
-    }
-  }
-
-  if (minIdx < 0) return undefined;
-
-  const currentPm25 = getValidPm25(aq);
-  if (currentPm25 !== null && minVal >= currentPm25) {
-    return undefined;
-  }
-
-  const hour = parseForecastHour(hourlyTimes[minIdx]);
-  if (hour === null) return undefined;
-
-  const guidelineNote = minVal > 15 ? ' — still above WHO 24-hr guideline; N95 advised' : '';
-  return `${formatHour12(hour)}–${formatHour12(hour + 1)} (forecast PM2.5 ≈ ${minVal.toFixed(0)} μg/m³${guidelineNote})`;
+export function getForecastLowerExposureWindow(
+  aq?: AirQualityData,
+  profile?: HouseholdProfile
+): string | undefined {
+  return buildVentilationPlan(aq, profile).saferTimeWindowLabel;
 }
 
 export function generateLocalGroundedRoutine(
@@ -528,7 +495,8 @@ export function generateLocalGroundedRoutine(
   const hasIndoorSmoke = Boolean(profile?.hasIncenseBurning || profile?.hasIndoorSmoking);
   const cityName = profile?.cityName || aq?.city || 'your area';
 
-  const lowerWindowStr = getForecastLowerExposureWindow(aq);
+  const ventilationPlan = buildVentilationPlan(aq, profile);
+  const lowerWindowStr = ventilationPlan.saferTimeWindowLabel;
 
   const commuteTimingLabel: Record<HouseholdProfile['commuteTiming'], string> = {
     early_morning: 'early morning (5–7 AM)',
@@ -579,6 +547,7 @@ export function generateLocalGroundedRoutine(
     location: cityName,
     severityLevel: pm25 === null ? 'Precautionary Advisory' : isSevere ? 'High Smog Alert' : 'Moderate Smog Advisory',
     overallAdvisory,
+    ventilationPlan,
     slots: {
       morning: {
         timeRange: '06:00 AM – 11:00 AM',
@@ -586,8 +555,7 @@ export function generateLocalGroundedRoutine(
         icon: 'SunDim',
         summary: 'Peak nocturnal smog trapping and low boundary layer.',
         commuteAdvice: morningCommuteAdvice,
-        ventilationAdvice:
-          'Keep exterior windows tightly shut. Smog often concentrates near ground level in early morning cold air.',
+        ventilationAdvice: ventilationPlan.slotAdvice.morning,
         indoorPurifierAdvice: purifierHint,
         saferTimeWindow: lowerWindowStr,
         indoorSmokeWarning,
@@ -600,6 +568,7 @@ export function generateLocalGroundedRoutine(
           'Pre-check N95 mask seal before stepping outside',
           'Ensure exhaust fan is ON while preparing morning meals',
           'Keep bedroom air purifier running on sleep/auto',
+          ...(ventilationPlan.targetSlot === 'morning' ? [ventilationPlan.checklistAction] : []),
           ...(hasIndoorSmoke
             ? ['Do not burn incense or smoke indoors — open a window + run exhaust for 15 mins instead']
             : []),
@@ -609,20 +578,19 @@ export function generateLocalGroundedRoutine(
         timeRange: '11:00 AM – 04:30 PM',
         slotName: 'Afternoon',
         icon: 'Sun',
-        summary: 'Solar heating lifts the atmospheric boundary layer; typically lowest daily PM2.5 window.',
+        summary: 'Solar heating lifts the atmospheric boundary layer; check forecast before airing.',
         commuteAdvice:
           profile?.commuteTiming === 'midday'
             ? `Midday generally offers lower particulate levels than morning or evening rush hours. ${isHighExposureCommute ? 'Still wear an N95 on busy roads.' : 'Keep vehicle windows closed in traffic.'}`
             : 'Relatively lower-exposure window of the day for essential errands or transit.',
-        ventilationAdvice:
-          pm25 !== null && pm25 < 150
-            ? 'Quick cross-ventilation window (15–20 minutes) permitted around 1:30 PM to clear built-up indoor CO₂ and cooking moisture.'
-            : 'Keep windows sealed or cracked slightly only if indoor stuffiness is high; otherwise maintain filtration.',
+        ventilationAdvice: ventilationPlan.slotAdvice.afternoon,
         indoorPurifierAdvice: 'Purifiers can run on Auto or Medium mode to conserve energy.',
         saferTimeWindow: lowerWindowStr,
         outdoorVulnerabilityAlert: undefined,
         actionChecklist: [
-          'Brief 15-min airing out between 1:00 PM and 2:30 PM if outdoor PM2.5 allows',
+          ...(ventilationPlan.targetSlot !== 'morning' && ventilationPlan.targetSlot !== 'evening'
+            ? [ventilationPlan.checklistAction]
+            : ['Keep windows shut if your recommended forecast airing window falls outside afternoon']),
           'Wipe window sills and flat surfaces with a damp microfiber cloth to pick up settled soot',
           'Stay hydrated to keep respiratory mucous membranes moist',
         ],
@@ -636,7 +604,7 @@ export function generateLocalGroundedRoutine(
           profile?.commuteTiming === 'evening' || profile?.commuteTiming === 'night'
             ? `Your ${timingLabel} commute coincides with rising evening smog and traffic emissions. ${isHighExposureCommute ? 'N95 respirator is strongly advised — evening inversion is building.' : 'Keep vehicle cabin fully sealed and use AC recirculation.'}`
             : 'Evening rush hour traffic combines with cooling air. Wear an N95 mask during home commute.',
-        ventilationAdvice: 'Seal all windows before sunset (around 5:30 PM) to limit incoming evening smog plumes.',
+        ventilationAdvice: ventilationPlan.slotAdvice.evening,
         indoorPurifierAdvice: 'Move air purifier to main sleeping area 30 minutes before sleep and run on High to scrub air.',
         saferTimeWindow: lowerWindowStr,
         indoorSmokeWarning,
@@ -646,6 +614,7 @@ export function generateLocalGroundedRoutine(
         actionChecklist: [
           'Operate kitchen exhaust fan on maximum during evening tadka or frying',
           'Seal doors and run bedroom air purifier before turning in',
+          ...(ventilationPlan.targetSlot === 'evening' ? [ventilationPlan.checklistAction] : []),
           'Clean nose and face with fresh water after arriving home from commute',
           ...(hasIndoorSmoke
             ? ['Avoid incense or tobacco smoke indoors — peak evening smog makes indoor sources especially harmful']

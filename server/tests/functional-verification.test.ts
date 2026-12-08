@@ -113,7 +113,7 @@ describe('BreatheWise Functional & Responsive Verification Suite (Through Prompt
   });
 
   function buildRealisticModelAQ() {
-    const now = new Date('2026-12-08T10:00:00Z');
+    const now = new Date();
     const pastTimes = Array.from({ length: 24 }, (_, i) =>
       new Date(now.getTime() - (23 - i) * 3600 * 1000).toISOString().slice(0, 16)
     );

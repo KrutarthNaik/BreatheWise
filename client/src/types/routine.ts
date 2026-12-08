@@ -1,3 +1,5 @@
+import { VentilationPlan } from '../utils/ventilationPlanner';
+
 export interface RoutineSlot {
   timeRange: string;
   slotName: 'Morning' | 'Afternoon' | 'Evening';
@@ -17,6 +19,7 @@ export interface DailyPersonalizedRoutine {
   location: string;
   severityLevel: string;
   overallAdvisory: string;
+  ventilationPlan?: VentilationPlan;
   slots: {
     morning: RoutineSlot;
     afternoon: RoutineSlot;

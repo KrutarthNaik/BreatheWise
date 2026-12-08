@@ -216,12 +216,12 @@ function getFallbackRoutine(profile: any, airQuality: any) {
         commuteAdvice: 'Relatively lower particulate concentration window for running essential outdoor errands.',
         ventilationAdvice:
           pm25 !== null && pm25 < 150
-            ? 'A brief 15–20 minute window opening is permissible around 1:30 PM to flush built-up CO2.'
-            : 'Keep windows sealed or cracked minimally only if indoor stuffiness is high; otherwise maintain filtration.',
+            ? 'Use a brief 10–15 minute cross-ventilation window during the lowest-forecast PM2.5 hours, then re-seal with HEPA filtration. Keep source-control exhaust active for cooking plumes regardless.'
+            : 'Pause routine outdoor airing while keeping brief controlled fresh-air exchange available if indoor stuffiness rises—never seal occupied rooms indefinitely, and run kitchen exhaust during cooking.',
         indoorPurifierAdvice: 'Purifiers can run on Auto mode to optimize filter life and power.',
         outdoorVulnerabilityAlert: undefined,
         actionChecklist: [
-          'Brief midday room airing if CO2 or humidity is high',
+          'Time brief room airing to the lowest-PM2.5 window in the hourly forecast',
           'Wipe dusty surfaces with a damp cloth (avoid dry brooming which kicks up PM10)',
           'Drink warm fluids to maintain airway hydration',
         ],

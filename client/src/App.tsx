@@ -530,6 +530,8 @@ export const App: React.FC = () => {
           <div className="animate-fadeIn">
             <DailyRoutineCard
               routine={routine}
+              airQuality={airQuality}
+              profile={profile}
               onRefreshRoutine={handleRefreshRoutine}
               isRefreshing={isRefreshingRoutine}
             />
