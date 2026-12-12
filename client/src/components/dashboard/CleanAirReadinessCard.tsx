@@ -38,46 +38,69 @@ export const CleanAirReadinessCard: React.FC<CleanAirReadinessCardProps> = ({
 
   const scoreAccent =
     report.totalScore >= 80
-      ? 'text-teal-800 bg-teal-50 border-teal-200'
+      ? 'text-bw-accent-strong bg-bw-accent-soft border-teal-200'
       : report.totalScore >= 55
-      ? 'text-sky-800 bg-sky-50 border-sky-200'
+      ? 'text-bw-accent bg-bw-accent-soft/80 border-teal-200/80'
       : 'text-amber-900 bg-amber-50 border-amber-200';
 
   const barAccent =
     report.totalScore >= 80
-      ? 'bg-teal-600'
+      ? 'bg-bw-accent'
       : report.totalScore >= 55
-      ? 'bg-sky-600'
+      ? 'bg-teal-600'
       : 'bg-amber-500';
 
+  const ringStroke = report.totalScore >= 55 ? '#0f766e' : '#d97706';
+  const clampedPct = Math.max(0, Math.min(100, (report.totalScore / Math.max(report.maxScore, 1)) * 100));
+  const ringRadius = 26;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - clampedPct / 100);
+
   return (
-    <Card className="space-y-4 border-slate-200/90">
+    <Card className="space-y-4 bw-tabular">
       {/* Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-bw-border/70 pb-3.5">
         <div className="flex items-start gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-bw-accent-soft border border-teal-200 text-bw-accent flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-base font-bold text-slate-900 break-words">{t('readiness.title')}</h3>
+              <h3 className="text-base font-bold text-bw-ink break-words">{t('readiness.title')}</h3>
               <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${scoreAccent}`}>
                 {report.levelLabel}
               </span>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5 break-words">
+            <p className="text-xs text-bw-subtle mt-0.5 break-words">
               {t('readiness.subtitle')}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-3 self-start sm:self-auto shrink-0">
-          <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-right">
-            <div className="text-xl font-black text-slate-900 leading-none">
-              {report.totalScore}
-              <span className="text-xs font-semibold text-slate-400"> / {report.maxScore}</span>
+          <div className="flex items-center gap-3 px-3.5 py-2 rounded-2xl bg-bw-muted border border-bw-border">
+            <svg width="58" height="58" viewBox="0 0 64 64" className="shrink-0" aria-hidden="true">
+              <circle cx="32" cy="32" r={ringRadius} fill="none" stroke="#dde4e2" strokeWidth="6" />
+              <circle
+                cx="32"
+                cy="32"
+                r={ringRadius}
+                fill="none"
+                stroke={ringStroke}
+                strokeWidth="6"
+                strokeLinecap="round"
+                strokeDasharray={ringCircumference}
+                strokeDashoffset={ringOffset}
+                transform="rotate(-90 32 32)"
+              />
+            </svg>
+            <div className="text-right">
+              <div className="text-xl font-black text-bw-ink leading-none">
+                {report.totalScore}
+                <span className="text-xs font-semibold text-bw-subtle"> / {report.maxScore}</span>
+              </div>
+              <span className="text-[10px] text-bw-subtle block mt-1">{t('readiness.indexLabel')}</span>
             </div>
-            <span className="text-[10px] text-slate-500 block mt-0.5">{t('readiness.indexLabel')}</span>
           </div>
         </div>
       </div>
@@ -122,20 +145,20 @@ export const CleanAirReadinessCard: React.FC<CleanAirReadinessCardProps> = ({
           return (
             <div
               key={cat.id}
-              className="p-3 rounded-xl bg-slate-50/80 border border-slate-200/70 space-y-2 min-w-0"
+              className="p-3.5 rounded-2xl bg-bw-muted border border-bw-border space-y-2 min-w-0"
             >
               <div className="flex items-start justify-between gap-2">
-                <h4 className="font-bold text-slate-800 leading-snug break-words">
+                <h4 className="font-bold text-bw-ink leading-snug break-words">
                   {t(`readiness.cat.${cat.id}`) || cat.title}
                 </h4>
-                <span className="font-black text-slate-900 shrink-0">
+                <span className="font-black text-bw-accent shrink-0">
                   {cat.earnedPoints}/{cat.maxPoints}
                 </span>
               </div>
-              <div className="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
-                <div className="h-full bg-sky-600 rounded-full" style={{ width: `${pct}%` }} />
+              <div className="w-full h-1.5 rounded-full bg-bw-border overflow-hidden">
+                <div className="h-full bg-bw-accent rounded-full transition-all" style={{ width: `${pct}%` }} />
               </div>
-              <p className="text-[11px] text-slate-500 leading-snug break-words">{cat.description}</p>
+              <p className="text-[11px] text-bw-secondary leading-snug break-words">{cat.description}</p>
             </div>
           );
         })}
@@ -175,7 +198,7 @@ export const CleanAirReadinessCard: React.FC<CleanAirReadinessCardProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigateTab(item.targetTab)}
-                    className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-800 font-semibold text-[11px] hover:bg-sky-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                    className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-bw-accent-soft border border-teal-200 text-bw-accent-strong font-semibold text-[11px] hover:bg-teal-100/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bw-accent"
                   >
                     <span>{t(TAB_LABEL_KEYS[item.targetTab])}</span>
                     <ArrowRight className="w-3 h-3" />

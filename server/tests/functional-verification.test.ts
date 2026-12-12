@@ -213,7 +213,8 @@ describe('BreatheWise Functional & Responsive Verification Suite (Through Prompt
       })
     );
     assert.ok(
-      searchHtml.includes('bg-sky-100/70 border-sky-300 text-sky-900 font-bold'),
+      searchHtml.includes('aria-pressed="true"') &&
+        searchHtml.includes('bg-bw-accent-soft border-teal-300 text-bw-accent-strong font-bold'),
       'Initial Delhi profile must highlight the Delhi NCR preset pill'
     );
 

@@ -30,13 +30,30 @@ export default {
           700: '#0f766e',
         },
         aqi: {
-          good: '#10b981',       // Green
-          moderate: '#f59e0b',   // Yellow/Amber
-          poor: '#f97316',       // Orange
-          unhealthy: '#ef4444',  // Red
-          severe: '#8b5cf6',     // Purple
-          hazardous: '#7f1d1d',  // Maroon/Dark Red
-        }
+          good: '#15803d',
+          satisfactory: '#65a30d',
+          moderate: '#d97706',
+          poor: '#ea580c',
+          unhealthy: '#dc2626',
+          severe: '#881337',
+          hazardous: '#7f1d1d',
+        },
+        bw: {
+          canvas: '#f6f8f7',
+          surface: '#ffffff',
+          muted: '#eff3f2',
+          border: '#dde4e2',
+          accent: '#0f766e',
+          'accent-strong': '#115e59',
+          'accent-soft': '#e6f4f1',
+          ink: '#0f172a',
+          secondary: '#475569',
+          subtle: '#64748b',
+        },
+      },
+      boxShadow: {
+        'bw-card': '0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -10px rgba(15, 23, 42, 0.06)',
+        'bw-floating': '0 12px 32px -12px rgba(15, 23, 42, 0.14)',
       },
     },
   },

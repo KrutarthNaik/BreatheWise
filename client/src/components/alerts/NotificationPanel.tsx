@@ -88,16 +88,16 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full sm:max-w-lg bg-white h-[100dvh] shadow-2xl flex flex-col border-l border-slate-200 overflow-hidden">
+      <div className="w-full sm:max-w-lg bg-bw-surface h-[100dvh] shadow-bw-floating flex flex-col border-l border-bw-border overflow-hidden">
         {/* Header */}
-        <div className="p-3.5 sm:p-4 border-b border-slate-200/80 flex items-center justify-between gap-2 bg-gradient-to-r from-sky-50 via-teal-50 to-white">
+        <div className="p-3.5 sm:p-4 border-b border-bw-border flex items-center justify-between gap-2 bg-bw-accent-soft/60">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-600 to-teal-600 flex items-center justify-center text-white shadow-sm shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-bw-accent flex items-center justify-center text-white shadow-sm shrink-0">
               <Bell className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-slate-900">{t('alerts.title')}</h3>
-              <p className="text-[11px] text-slate-500 truncate">
+              <h3 className="text-sm font-bold text-bw-ink">{t('alerts.title')}</h3>
+              <p className="text-[11px] text-bw-subtle truncate">
                 {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'} • Local deterministic engine
               </p>
             </div>
@@ -106,7 +106,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/50 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-1.5 rounded-lg text-bw-subtle hover:text-bw-ink hover:bg-bw-muted transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bw-accent"
             aria-label={t('alerts.closeAria')}
           >
             <X className="w-5 h-5" />
@@ -114,13 +114,13 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
         </div>
 
         {/* View Switcher */}
-        <div className="px-3 sm:px-4 py-2.5 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex bg-slate-200/70 p-1 rounded-xl text-xs">
+        <div className="px-3 sm:px-4 py-2.5 border-b border-bw-border bg-bw-muted/70 flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex bg-bw-surface border border-bw-border p-1 rounded-[12px] text-xs">
             <button
               type="button"
               onClick={() => setView('alerts')}
-              className={`min-h-[32px] px-3 py-1 rounded-lg font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
-                view === 'alerts' ? 'bg-white text-sky-900 shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900'
+              className={`min-h-[32px] px-3 py-1 rounded-[9px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bw-accent ${
+                view === 'alerts' ? 'bg-bw-accent text-white shadow-sm font-bold' : 'text-bw-secondary hover:text-bw-ink'
               }`}
             >
               {t('alerts.tabAlerts', { count: alerts.length })}
@@ -128,10 +128,10 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
             <button
               type="button"
               onClick={() => setView('preferences')}
-              className={`min-h-[32px] px-3 py-1 rounded-lg font-semibold transition-all flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+              className={`min-h-[32px] px-3 py-1 rounded-[9px] font-semibold transition-all flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bw-accent ${
                 view === 'preferences'
-                  ? 'bg-white text-sky-900 shadow-sm font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-bw-accent text-white shadow-sm font-bold'
+                  : 'text-bw-secondary hover:text-bw-ink'
               }`}
             >
               <Sliders className="w-3 h-3" />
@@ -164,7 +164,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 space-y-3 bg-slate-50/40">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 space-y-3 bg-bw-canvas/85">
           {view === 'alerts' ? (
             alerts.length === 0 ? (
               <div className="py-12 px-4 text-center bg-white rounded-2xl border border-slate-200/80 space-y-2">
@@ -222,7 +222,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
                         <button
                           type="button"
                           onClick={() => onMarkRead(alert.id)}
-                          className="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 font-semibold flex items-center gap-1"
+                          className="px-2.5 py-1 rounded-lg bg-bw-accent-soft text-bw-accent-strong border border-teal-200 hover:bg-teal-100/70 font-semibold flex items-center gap-1"
                         >
                           <Check className="w-3 h-3" />
                           <span>{t('alerts.markRead')}</span>

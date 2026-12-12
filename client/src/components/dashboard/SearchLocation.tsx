@@ -119,10 +119,10 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
   return (
     <div className="w-full space-y-3" ref={dropdownRef}>
       {/* Search Input Row with Geolocation button */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
         <div className="relative flex-1">
           <div className="relative flex items-center">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" aria-hidden="true" />
+            <Search className="w-4 h-4 text-bw-subtle absolute left-3.5 pointer-events-none" aria-hidden="true" />
             <label htmlFor="location-search-input" className="sr-only">
               {t('search.label')}
             </label>
@@ -134,10 +134,10 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
               onFocus={() => query.trim().length >= 2 && setIsOpen(true)}
               aria-label={t('search.label')}
               placeholder={t('search.placeholder', { city: currentCity || 'Delhi' })}
-              className="w-full min-h-[40px] pl-10 pr-10 py-2 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 shadow-sm transition-all"
+              className="w-full min-h-[42px] pl-10 pr-10 py-2 bg-bw-surface border border-bw-border rounded-[14px] text-sm text-bw-ink placeholder-bw-subtle focus:outline-none focus:ring-2 focus:ring-bw-accent/20 focus:border-bw-accent shadow-sm transition-all"
             />
             {loading ? (
-              <Loader2 className="w-4 h-4 text-sky-500 animate-spin absolute right-3.5" />
+              <Loader2 className="w-4 h-4 text-bw-accent animate-spin absolute right-3.5" />
             ) : query.length > 0 ? (
               <button
                 type="button"
@@ -148,7 +148,7 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
                   setSearchError(null);
                   setIsOpen(false);
                 }}
-                className="absolute right-2.5 p-1.5 text-slate-400 hover:text-slate-600 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                className="absolute right-2.5 p-1.5 text-bw-subtle hover:text-bw-ink rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bw-accent"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -157,7 +157,7 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
 
           {/* Dropdown Results */}
           {isOpen && (
-            <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-40 overflow-hidden divide-y divide-slate-100 max-h-64 overflow-y-auto">
+            <div className="absolute top-full left-0 right-0 mt-1.5 bg-bw-surface border border-bw-border rounded-[14px] shadow-bw-floating z-40 overflow-hidden divide-y divide-bw-border/60 max-h-64 overflow-y-auto">
               {searchError ? (
                 <div className="p-4 text-center text-xs text-rose-700 space-y-1 bg-rose-50/70">
                   <p className="font-semibold">{t('search.failedTitle')}</p>
@@ -178,21 +178,21 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
                       setIsOpen(false);
                       setQuery('');
                     }}
-                    className="w-full text-left px-4 py-2.5 text-xs hover:bg-sky-50 transition-colors flex items-center justify-between gap-2 focus-visible:outline-none focus-visible:bg-sky-50"
+                    className="w-full text-left px-4 py-2.5 text-xs hover:bg-bw-accent-soft/70 transition-colors flex items-center justify-between gap-2 focus-visible:outline-none focus-visible:bg-bw-accent-soft"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <MapPin className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                      <span className="font-semibold text-slate-900 truncate">{res.name}</span>
+                      <MapPin className="w-3.5 h-3.5 text-bw-accent shrink-0" />
+                      <span className="font-semibold text-bw-ink truncate">{res.name}</span>
                     </div>
-                    <span className="text-slate-400 text-[11px] truncate max-w-[200px]">
+                    <span className="text-bw-subtle text-[11px] truncate max-w-[200px]">
                       {[res.admin1, res.country].filter(Boolean).join(', ')}
                     </span>
                   </button>
                 ))
               ) : hasSearched && !loading ? (
-                <div className="p-4 text-center text-xs text-slate-500 space-y-1">
-                  <p className="font-medium text-slate-700">{t('search.noResults', { query })}</p>
-                  <p className="text-[11px] text-slate-400">
+                <div className="p-4 text-center text-xs text-bw-secondary space-y-1">
+                  <p className="font-medium text-bw-ink">{t('search.noResults', { query })}</p>
+                  <p className="text-[11px] text-bw-subtle">
                     {t('search.noResultsHint')}
                   </p>
                 </div>
@@ -206,17 +206,17 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
           type="button"
           onClick={handleUseCurrentLocation}
           disabled={geoLoading}
-          className="flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 rounded-xl border border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-800 text-xs font-semibold shadow-sm transition-all whitespace-nowrap disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+          className="flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-[14px] border border-teal-200 bg-bw-accent-soft hover:bg-teal-100/70 text-bw-accent-strong text-xs font-semibold shadow-sm transition-all whitespace-nowrap disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bw-accent"
           title={t('search.gpsTitle')}
         >
           {geoLoading ? (
             <>
-              <Loader2 className="w-3.5 h-3.5 text-sky-600 animate-spin" />
+              <Loader2 className="w-3.5 h-3.5 text-bw-accent animate-spin" />
               <span>{t('search.locating')}</span>
             </>
           ) : (
             <>
-              <Navigation className="w-3.5 h-3.5 text-sky-600" />
+              <Navigation className="w-3.5 h-3.5 text-bw-accent" />
               <span>{t('search.useMyLocation')}</span>
             </>
           )}
@@ -242,7 +242,7 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
 
       {/* Quick Select Preset Pills and Demo Scenario */}
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">{t('search.quickPresets')}</span>
+        <span className="text-[11px] font-semibold text-bw-subtle uppercase tracking-wider">{t('search.quickPresets')}</span>
         {POPULAR_CITIES.map((city) => {
           const cityLower = city.name.toLowerCase();
           const isCitySelected =
@@ -256,10 +256,10 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
               key={city.name}
               aria-pressed={isCitySelected}
               onClick={() => onSelectLocation(city.lat, city.lon, city.name, city.region)}
-              className={`min-h-[34px] text-xs px-2.5 py-1 rounded-lg border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+              className={`min-h-[34px] text-xs px-3 py-1 rounded-full border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bw-accent ${
                 isCitySelected
-                  ? 'bg-sky-100/70 border-sky-300 text-sky-900 font-bold'
-                  : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                  ? 'bg-bw-accent-soft border-teal-300 text-bw-accent-strong font-bold'
+                  : 'bg-bw-surface border-bw-border text-bw-secondary hover:border-slate-300 hover:bg-bw-muted'
               }`}
             >
               {city.name}
@@ -269,12 +269,12 @@ export const SearchLocation: React.FC<SearchLocationProps> = ({
 
         {onLoadDemoSimulation && (
           <>
-            <div className="h-4 w-[1px] bg-slate-200 mx-1 hidden sm:block" />
+            <div className="h-4 w-[1px] bg-bw-border mx-1 hidden sm:block" />
             <button
               type="button"
               aria-pressed={isDemoActive}
               onClick={onLoadDemoSimulation}
-              className={`min-h-[34px] text-xs px-2.5 py-1 rounded-lg border transition-all flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+              className={`min-h-[34px] text-xs px-3 py-1 rounded-full border transition-all flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
                 isDemoActive
                   ? 'bg-amber-100 border-amber-400 text-amber-950 font-bold shadow-sm ring-1 ring-amber-400'
                   : 'bg-amber-50/80 border-amber-300 text-amber-800 hover:bg-amber-100 hover:border-amber-400 font-medium'

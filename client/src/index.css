@@ -2,14 +2,37 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bw-color-bg-canvas: #f6f8f7;
+  --bw-color-bg-surface: #ffffff;
+  --bw-color-bg-muted: #eff3f2;
+  --bw-color-border-subtle: #dde4e2;
+  --bw-color-text-primary: #0f172a;
+  --bw-color-text-secondary: #475569;
+  --bw-color-text-muted: #64748b;
+  --bw-color-text-inverse: #ffffff;
+  --bw-color-accent-primary: #0f766e;
+  --bw-color-accent-strong: #115e59;
+  --bw-color-accent-soft: #e6f4f1;
+  --bw-color-aqi-good: #15803d;
+  --bw-color-aqi-satisfactory: #65a30d;
+  --bw-color-aqi-moderate: #d97706;
+  --bw-color-aqi-poor: #ea580c;
+  --bw-color-aqi-unhealthy: #dc2626;
+  --bw-color-aqi-severe: #881337;
+  --bw-color-aqi-hazardous: #7f1d1d;
+}
+
 @layer base {
   html,
   body {
     overflow-x: clip;
+    background-color: var(--bw-color-bg-canvas);
   }
 
   body {
-    @apply bg-slate-50 text-slate-800 antialiased font-sans;
+    @apply text-[#0f172a] antialiased font-sans;
+    background-color: var(--bw-color-bg-canvas);
     font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', system-ui, -apple-system, sans-serif;
   }
 
@@ -17,6 +40,16 @@
   html[lang='mr'] body {
     line-height: 1.6;
   }
+}
+
+.bw-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.bw-glass {
+  background-color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .no-scrollbar {

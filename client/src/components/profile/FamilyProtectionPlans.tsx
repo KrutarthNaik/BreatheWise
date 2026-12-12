@@ -71,26 +71,26 @@ export const FamilyProtectionPlans: React.FC<FamilyProtectionPlansProps> = ({
   );
 
   return (
-    <Card className="space-y-4 border-slate-200/90">
+    <Card className="space-y-4">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-bw-border/70 pb-3">
         <div className="flex items-start gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-sky-50 border border-sky-200 text-sky-700 flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-bw-accent-soft border border-teal-200 text-bw-accent flex items-center justify-center shrink-0">
             <Users className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm font-bold text-slate-900 break-words">
+            <h3 className="text-sm font-bold text-bw-ink break-words">
               {t('family.title')}
             </h3>
-            <p className="text-[11px] text-slate-500 break-words">
+            <p className="text-[11px] text-bw-subtle break-words">
               {t('family.subtitle', { count: report.plans.length })}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center flex-wrap gap-2 shrink-0">
+        <div className="flex items-center flex-wrap gap-2 shrink-0 bw-tabular">
           {totalActions > 0 && (
-            <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+            <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-bw-muted text-bw-ink border border-bw-border">
               {t('family.completedToday', { done: completedCount, total: totalActions })}
             </span>
           )}
@@ -98,7 +98,7 @@ export const FamilyProtectionPlans: React.FC<FamilyProtectionPlansProps> = ({
             <button
               type="button"
               onClick={() => onNavigateTab('profile')}
-              className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-bw-accent-soft text-bw-accent-strong border border-teal-200 hover:bg-teal-100/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bw-accent"
             >
               {t('family.adjustRoles')}
             </button>
@@ -127,7 +127,7 @@ export const FamilyProtectionPlans: React.FC<FamilyProtectionPlansProps> = ({
           {report.plans.map((plan) => (
             <div
               key={plan.roleId}
-              className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 space-y-3 flex flex-col justify-between min-w-0"
+              className="rounded-2xl border border-bw-border bg-bw-muted/70 p-4 space-y-3 flex flex-col justify-between min-w-0"
             >
               <div className="space-y-2.5">
                 {/* Role Header */}

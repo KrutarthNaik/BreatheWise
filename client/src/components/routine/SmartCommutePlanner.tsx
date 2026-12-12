@@ -101,16 +101,16 @@ export const SmartCommutePlanner: React.FC<SmartCommutePlannerProps> = ({
     null;
 
   return (
-    <Card className={`space-y-4 ${statusStyle[plan.status].border}`}>
+    <Card className={`space-y-4 bw-tabular ${statusStyle[plan.status].border}`}>
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-bw-border/70 pb-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-sky-50 border border-sky-200 text-sky-700 flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-bw-accent-soft border border-teal-200 text-bw-accent flex items-center justify-center shrink-0">
             <Navigation className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm font-bold text-slate-900 break-words">{t('commute.title')}</h3>
-            <p className="text-[11px] text-slate-500 break-words">
+            <h3 className="text-sm font-bold text-bw-ink break-words">{t('commute.title')}</h3>
+            <p className="text-[11px] text-bw-subtle break-words">
               {t('commute.subtitle')}
             </p>
           </div>
@@ -129,9 +129,9 @@ export const SmartCommutePlanner: React.FC<SmartCommutePlannerProps> = ({
       </div>
 
       {/* Interactive Controls */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-slate-50/80 p-3 rounded-xl border border-slate-200/70">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-bw-muted p-3.5 rounded-2xl border border-bw-border">
         <div>
-          <label htmlFor="commute-departure-time" className="text-[11px] font-semibold text-slate-700 block mb-1">
+          <label htmlFor="commute-departure-time" className="text-[11px] font-semibold text-bw-ink block mb-1">
             {t('commute.departureTime')}
           </label>
           <input
@@ -144,12 +144,12 @@ export const SmartCommutePlanner: React.FC<SmartCommutePlannerProps> = ({
                 persistCommutePatch({ preferredDepartureTime: e.target.value });
               }
             }}
-            className="w-full min-h-[38px] p-2 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
+            className="w-full min-h-[38px] p-2 rounded-xl border border-bw-border bg-bw-surface text-bw-ink text-xs focus:ring-2 focus:ring-bw-accent/20 focus:border-bw-accent"
           />
         </div>
 
         <div>
-          <label htmlFor="commute-duration-select" className="text-[11px] font-semibold text-slate-700 block mb-1">
+          <label htmlFor="commute-duration-select" className="text-[11px] font-semibold text-bw-ink block mb-1">
             {t('commute.travelDuration')}
           </label>
           <select
@@ -159,7 +159,7 @@ export const SmartCommutePlanner: React.FC<SmartCommutePlannerProps> = ({
             onChange={(e) =>
               persistCommutePatch({ commuteDurationMinutes: Number.parseInt(e.target.value, 10) || 45 })
             }
-            className="w-full min-h-[38px] p-2 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
+            className="w-full min-h-[38px] p-2 rounded-xl border border-bw-border bg-bw-surface text-bw-ink text-xs focus:ring-2 focus:ring-bw-accent/20 focus:border-bw-accent"
           >
             {tripDurationMinutes === 0 && <option value={0}>0 {t('profile.mins')}</option>}
             {durationOptions.map((mins) => (
@@ -303,12 +303,12 @@ export const SmartCommutePlanner: React.FC<SmartCommutePlannerProps> = ({
               {plan.rankedWindows.slice(0, 6).map((win) => (
                 <div
                   key={win.id}
-                  className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 ${
+                  className={`p-3 rounded-xl border flex items-center justify-between gap-2 ${
                     win.rank === 1
-                      ? 'bg-teal-50/70 border-teal-300 text-teal-950'
+                      ? 'bg-bw-accent-soft border-teal-300 text-bw-accent-strong'
                       : win.isSelected
-                      ? 'bg-sky-50/70 border-sky-200 text-sky-950'
-                      : 'bg-white border-slate-200/80 text-slate-800'
+                      ? 'bg-bw-muted border-teal-200 text-bw-ink'
+                      : 'bg-bw-surface border-bw-border text-bw-ink'
                   }`}
                 >
                   <div className="min-w-0">

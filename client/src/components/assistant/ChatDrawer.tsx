@@ -356,19 +356,19 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full sm:max-w-xl bg-white h-[100dvh] shadow-2xl flex flex-col border-l border-slate-200 overflow-hidden">
+      <div className="w-full sm:max-w-xl bg-bw-surface h-[100dvh] shadow-bw-floating flex flex-col border-l border-bw-border overflow-hidden">
         {/* Chat Header */}
-        <div className="p-3.5 sm:p-4 border-b border-slate-200/80 flex items-center justify-between gap-2 bg-gradient-to-r from-sky-50 via-teal-50 to-white">
+        <div className="p-3.5 sm:p-4 border-b border-bw-border flex items-center justify-between gap-2 bg-bw-accent-soft/60">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-sky-600 to-teal-600 flex items-center justify-center text-white shadow-md shadow-sky-600/20 shrink-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-bw-accent flex items-center justify-center text-white shadow-sm shrink-0">
               <Bot className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-sm font-bold text-slate-900 truncate">{t('chat.title')}</h3>
+                <h3 className="text-sm font-bold text-bw-ink truncate">{t('chat.title')}</h3>
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" aria-hidden="true" />
               </div>
-              <p className="text-[11px] text-slate-500 truncate">
+              <p className="text-[11px] text-bw-subtle truncate bw-tabular">
                 Grounded with {activeCity} • PM2.5: {livePm25 !== null ? `${livePm25} µg/m³` : t('aqi.unavailable')}
               </p>
             </div>
@@ -376,7 +376,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/50 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-1.5 rounded-lg text-bw-subtle hover:text-bw-ink hover:bg-bw-muted transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bw-accent"
             aria-label={t('chat.closeAria')}
           >
             <X className="w-5 h-5" />
@@ -384,15 +384,15 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
         </div>
 
         {/* External AI & Privacy Disclosure */}
-        <div className="px-3.5 py-2 bg-sky-50/90 border-b border-sky-200/70 text-[11px] text-sky-950 flex items-start gap-2">
-          <AlertCircle className="w-3.5 h-3.5 text-sky-600 shrink-0 mt-0.5" />
-          <span className="break-words">
+        <div className="px-3.5 py-2 bg-bw-accent-soft border-b border-teal-200/75 text-[11px] text-bw-accent-strong flex items-start gap-2">
+          <AlertCircle className="w-3.5 h-3.5 text-bw-accent shrink-0 mt-0.5" />
+          <span className="break-words text-bw-secondary">
             {t('chat.disclosure')}
           </span>
         </div>
 
         {/* Messages Body */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 space-y-4 sm:space-y-5 bg-slate-50/40">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 space-y-4 sm:space-y-5 bg-bw-canvas/85">
           {/* Dynamic grounded welcome card */}
           <div className="flex items-start gap-2.5 min-w-0">
             <div className="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 border border-sky-200 flex items-center justify-center shrink-0 text-xs mt-1">
@@ -411,7 +411,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
                     <User className="w-3.5 h-3.5" />
                   </div>
                   <div className="space-y-1 max-w-[85%] min-w-0 text-right">
-                    <div className="p-3 sm:p-3.5 rounded-2xl bg-sky-600 text-white text-xs leading-relaxed rounded-tr-none shadow-sm text-left whitespace-pre-wrap break-words">
+                    <div className="p-3 sm:p-3.5 rounded-2xl bg-bw-accent text-white text-xs leading-relaxed rounded-tr-none shadow-sm text-left whitespace-pre-wrap break-words">
                       {msg.userText}
                     </div>
                     <span className="text-[10px] text-slate-400 font-mono pr-1">{msg.timestamp}</span>
@@ -467,18 +467,18 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
         </div>
 
         {/* Quick Prompts Bar */}
-        <div className="p-3 border-t border-slate-100 bg-slate-50/70">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5 flex items-center gap-1">
-            <Sparkles className="w-3 h-3 text-sky-500" /> {t('chat.suggestedInquiries')}
+        <div className="p-3 border-t border-bw-border bg-bw-muted/70">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-bw-subtle block mb-1.5 flex items-center gap-1">
+            <Sparkles className="w-3 h-3 text-bw-accent" /> {t('chat.suggestedInquiries')}
           </span>
-          <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+          <div className="flex flex-wrap gap-1.5 pb-0.5">
             {QUICK_PROMPTS.map((prompt, idx) => (
               <button
                 type="button"
                 key={idx}
                 onClick={() => handleSend(prompt)}
                 disabled={loading}
-                className="text-[11px] bg-white border border-slate-200 hover:border-sky-300 hover:text-sky-700 text-slate-600 px-2.5 py-1 rounded-lg whitespace-nowrap transition-colors shadow-2xs disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                className="text-[11px] bg-bw-surface border border-bw-border hover:border-teal-300 hover:text-bw-accent-strong text-bw-secondary px-2.5 py-1 rounded-lg text-left transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bw-accent"
               >
                 {prompt}
               </button>
@@ -487,7 +487,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
         </div>
 
         {/* Input Bar */}
-        <div className="p-3 border-t border-slate-200 bg-white">
+        <div className="p-3 border-t border-bw-border bg-bw-surface">
           {inputError && (
             <p role="alert" className="text-[11px] text-rose-600 font-medium mb-1.5">{inputError}</p>
           )}
@@ -512,12 +512,12 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
                 }}
                 placeholder={t('chat.inputPlaceholder')}
                 aria-label={t('chat.inputLabel')}
-                className="w-full text-xs px-3.5 py-2.5 pr-14 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
+                className="w-full text-xs px-3.5 py-2.5 pr-14 bg-bw-muted border border-bw-border rounded-xl text-bw-ink placeholder-bw-subtle focus:outline-none focus:ring-2 focus:ring-bw-accent/20 focus:border-bw-accent"
               />
               {input.length > 0 && (
                 <span
                   className={`absolute right-3 top-3 text-[10px] font-mono ${
-                    input.length > 2000 ? 'text-rose-600 font-bold' : 'text-slate-400'
+                    input.length > 2000 ? 'text-rose-600 font-bold' : 'text-bw-subtle'
                   }`}
                 >
                   {input.length}/2000
@@ -529,7 +529,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
               type="submit"
               disabled={!input.trim() || loading}
               aria-label={t('chat.sendTitle')}
-              className="p-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-teal-600 text-white font-bold disabled:opacity-50 hover:from-sky-700 hover:to-teal-700 transition-all shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              className="p-2.5 rounded-xl bg-bw-accent text-white font-bold disabled:opacity-50 hover:bg-bw-accent-strong transition-all shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bw-accent"
               title={t('chat.sendTitle')}
             >
               <Send className="w-4 h-4" />

@@ -147,13 +147,13 @@ export const ImpactTracker: React.FC<ImpactTrackerProps> = ({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-bw-border pb-4">
         <div className="min-w-0">
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <BarChart3 className="w-5 h-5 text-sky-600 shrink-0" />
+          <h2 className="text-xl font-bold text-bw-ink tracking-tight flex items-center gap-2">
+            <BarChart3 className="w-5 h-5 text-bw-accent shrink-0" />
             <span className="break-words">{t('impact.title')}</span>
           </h2>
-          <p className="text-xs text-slate-500 mt-1 break-words">
+          <p className="text-xs text-bw-subtle mt-1 break-words">
             {t('impact.subtitle')}
           </p>
         </div>
@@ -162,7 +162,7 @@ export const ImpactTracker: React.FC<ImpactTrackerProps> = ({
           <button
             type="button"
             onClick={() => setShowModal(true)}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-600 to-teal-600 text-white font-bold text-xs shadow-md shadow-sky-600/20 hover:from-sky-700 hover:to-teal-700 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-bw-accent hover:bg-bw-accent-strong text-white font-bold text-xs shadow-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bw-accent"
           >
             <Plus className="w-4 h-4 shrink-0" />
             <span>{t('impact.logAction')}</span>
@@ -173,7 +173,7 @@ export const ImpactTracker: React.FC<ImpactTrackerProps> = ({
               type="button"
               onClick={handleClear}
               aria-label={t('impact.clearLogsTitle')}
-              className="p-2 rounded-xl border border-slate-200 text-slate-500 hover:text-rose-600 hover:border-rose-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+              className="p-2 rounded-xl border border-bw-border bg-bw-surface text-bw-subtle hover:text-rose-600 hover:border-rose-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
               title={t('impact.clearLogsTitle')}
             >
               <Trash2 className="w-4 h-4" />
@@ -183,46 +183,46 @@ export const ImpactTracker: React.FC<ImpactTrackerProps> = ({
       </div>
 
       {/* Crucial Scientific Distinction Banner */}
-      <div className="p-3.5 bg-sky-50/80 border border-sky-200/70 rounded-2xl text-xs text-sky-950 flex items-start gap-3">
-        <Info className="w-5 h-5 text-sky-600 shrink-0 mt-0.5" />
+      <div className="p-4 bg-bw-accent-soft/85 border border-teal-200/80 rounded-2xl text-xs text-bw-accent-strong flex items-start gap-3">
+        <Info className="w-5 h-5 text-bw-accent shrink-0 mt-0.5" />
         <div className="space-y-1 min-w-0">
-          <strong className="font-bold">{t('impact.principleTitle')}</strong>
-          <p className="leading-relaxed break-words">
+          <strong className="font-bold text-bw-ink">{t('impact.principleTitle')}</strong>
+          <p className="leading-relaxed break-words text-bw-secondary">
             {t('impact.principleBody')}
           </p>
         </div>
       </div>
 
       {/* Summary KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm space-y-1 min-w-0">
-          <span className="text-[11px] font-semibold text-sky-700 uppercase tracking-wider block break-words">{t('impact.kpiPersonal')}</span>
-          <span className="text-2xl font-black text-slate-900">{summary.exposureAvoidedEvents}</span>
-          <span className="text-[11px] text-slate-500 block break-words">{t('impact.kpiPersonalSub')}</span>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 bw-tabular">
+        <div className="p-4 rounded-[20px] bg-bw-surface border border-bw-border shadow-bw-card space-y-1 min-w-0">
+          <span className="text-[11px] font-semibold text-bw-accent uppercase tracking-wider block break-words">{t('impact.kpiPersonal')}</span>
+          <span className="text-2xl font-black text-bw-ink">{summary.exposureAvoidedEvents}</span>
+          <span className="text-[11px] text-bw-subtle block break-words">{t('impact.kpiPersonalSub')}</span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm space-y-1 min-w-0">
+        <div className="p-4 rounded-[20px] bg-bw-surface border border-bw-border shadow-bw-card space-y-1 min-w-0">
           <span className="text-[11px] font-semibold text-teal-700 uppercase tracking-wider block break-words">{t('impact.kpiN95')}</span>
-          <span className="text-2xl font-black text-slate-900">{summary.n95HoursLogged} hrs</span>
-          <span className="text-[11px] text-slate-500 block break-words">{t('impact.kpiN95Sub')}</span>
+          <span className="text-2xl font-black text-bw-ink">{summary.n95HoursLogged} hrs</span>
+          <span className="text-[11px] text-bw-subtle block break-words">{t('impact.kpiN95Sub')}</span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm space-y-1 min-w-0">
-          <span className="text-[11px] font-semibold text-purple-700 uppercase tracking-wider block break-words">{t('impact.kpiPurifier')}</span>
-          <span className="text-2xl font-black text-slate-900">{summary.purifierHoursLogged} hrs</span>
-          <span className="text-[11px] text-slate-500 block break-words">{t('impact.kpiPurifierSub')}</span>
+        <div className="p-4 rounded-[20px] bg-bw-surface border border-bw-border shadow-bw-card space-y-1 min-w-0">
+          <span className="text-[11px] font-semibold text-bw-secondary uppercase tracking-wider block break-words">{t('impact.kpiPurifier')}</span>
+          <span className="text-2xl font-black text-bw-ink">{summary.purifierHoursLogged} hrs</span>
+          <span className="text-[11px] text-bw-subtle block break-words">{t('impact.kpiPurifierSub')}</span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm space-y-1 min-w-0">
+        <div className="p-4 rounded-[20px] bg-bw-surface border border-bw-border shadow-bw-card space-y-1 min-w-0">
           <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block break-words">{t('impact.kpiEmission')}</span>
-          <span className="text-2xl font-black text-slate-900">{summary.emissionsAvoidedEvents}</span>
-          <span className="text-[11px] text-slate-500 block break-words">{t('impact.kpiEmissionSub')}</span>
+          <span className="text-2xl font-black text-bw-ink">{summary.emissionsAvoidedEvents}</span>
+          <span className="text-[11px] text-bw-subtle block break-words">{t('impact.kpiEmissionSub')}</span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-emerald-200/80 shadow-sm space-y-1 min-w-0">
-          <span className="text-[11px] font-semibold text-emerald-800 uppercase tracking-wider block break-words">{t('impact.kpiCompleted')}</span>
-          <span className="text-2xl font-black text-emerald-800">{summary.completedCount}</span>
-          <span className="text-[11px] text-slate-500 block break-words">{t('impact.kpiCompletedSub', { count: logs.length })}</span>
+        <div className="p-4 rounded-[20px] bg-bw-accent-soft/50 border border-teal-200/80 shadow-bw-card space-y-1 min-w-0">
+          <span className="text-[11px] font-semibold text-bw-accent-strong uppercase tracking-wider block break-words">{t('impact.kpiCompleted')}</span>
+          <span className="text-2xl font-black text-bw-accent-strong">{summary.completedCount}</span>
+          <span className="text-[11px] text-bw-subtle block break-words">{t('impact.kpiCompletedSub', { count: logs.length })}</span>
         </div>
       </div>
 
@@ -239,13 +239,13 @@ export const ImpactTracker: React.FC<ImpactTrackerProps> = ({
       {/* Two Column Comparative Ledger */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Column A: Personal Exposure Shield */}
-        <Card className="space-y-4 border-t-4 border-t-sky-500 min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+        <Card className="space-y-4 border-t-4 border-t-bw-accent min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-bw-border/70 pb-2.5">
             <div className="flex items-center gap-2 min-w-0">
-              <ShieldCheck className="w-5 h-5 text-sky-600 shrink-0" />
-              <h3 className="text-sm font-bold text-slate-900 break-words">{t('impact.ledgerATitle')}</h3>
+              <ShieldCheck className="w-5 h-5 text-bw-accent shrink-0" />
+              <h3 className="text-sm font-bold text-bw-ink break-words">{t('impact.ledgerATitle')}</h3>
             </div>
-            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 shrink-0">
+            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-bw-accent-soft text-bw-accent-strong border border-teal-200 shrink-0 bw-tabular">
               {t('impact.actionsCount', { count: personalLogs.length })}
             </span>
           </div>
@@ -266,13 +266,13 @@ export const ImpactTracker: React.FC<ImpactTrackerProps> = ({
         </Card>
 
         {/* Column B: Community Emission Reductions */}
-        <Card className="space-y-4 border-t-4 border-t-emerald-500 min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+        <Card className="space-y-4 border-t-4 border-t-emerald-600 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-bw-border/70 pb-2.5">
             <div className="flex items-center gap-2 min-w-0">
               <Leaf className="w-5 h-5 text-emerald-600 shrink-0" />
-              <h3 className="text-sm font-bold text-slate-900 break-words">{t('impact.ledgerBTitle')}</h3>
+              <h3 className="text-sm font-bold text-bw-ink break-words">{t('impact.ledgerBTitle')}</h3>
             </div>
-            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0 bw-tabular">
               {t('impact.actionsCount', { count: emissionLogs.length })}
             </span>
           </div>

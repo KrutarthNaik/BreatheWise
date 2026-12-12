@@ -43,13 +43,13 @@ export const HouseholdForm: React.FC<HouseholdFormProps> = ({
   return (
     <div className="space-y-6">
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-bw-border pb-4">
         <div className="min-w-0">
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <Home className="w-5 h-5 text-sky-600 shrink-0" />
+          <h2 className="text-xl font-bold text-bw-ink tracking-tight flex items-center gap-2">
+            <Home className="w-5 h-5 text-bw-accent shrink-0" />
             <span className="break-words">{t('profile.title')}</span>
           </h2>
-          <p className="text-xs text-slate-500 mt-1 break-words">
+          <p className="text-xs text-bw-subtle mt-1 break-words">
             {t('profile.subtitle')}
           </p>
         </div>
@@ -57,7 +57,7 @@ export const HouseholdForm: React.FC<HouseholdFormProps> = ({
         <button
           type="submit"
           aria-live="polite"
-          className="flex items-center justify-center gap-2 min-h-[40px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-teal-600 text-white font-bold text-xs shadow-md shadow-sky-600/20 hover:from-sky-700 hover:to-teal-700 transition-all self-start sm:self-auto shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+          className="flex items-center justify-center gap-2 min-h-[40px] px-5 py-2.5 rounded-xl bg-bw-accent hover:bg-bw-accent-strong text-white font-bold text-xs shadow-sm transition-all self-start sm:self-auto shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bw-accent"
         >
           {savedToast ? (
             <>
@@ -76,13 +76,13 @@ export const HouseholdForm: React.FC<HouseholdFormProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Section 1: Family Vulnerability Composition */}
         <Card className="space-y-4">
-          <div className="flex items-center gap-2 text-slate-900 font-bold text-sm border-b border-slate-100 pb-2">
-            <Users className="w-4 h-4 text-sky-600 shrink-0" />
+          <div className="flex items-center gap-2 text-bw-ink font-bold text-sm border-b border-bw-border/70 pb-2.5">
+            <Users className="w-4 h-4 text-bw-accent shrink-0" />
             <h3 className="break-words">{t('profile.secComposition')}</h3>
           </div>
 
           {/* Adults count stepper */}
-          <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200/60">
+          <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-bw-muted border border-bw-border bw-tabular">
             <div className="min-w-0">
               <span id="adults-stepper-label" className="text-xs font-semibold text-slate-800 block">{t('profile.adultsLabel')}</span>
               <span className="text-[11px] text-slate-500">{t('profile.adultsHint')}</span>
@@ -169,8 +169,8 @@ export const HouseholdForm: React.FC<HouseholdFormProps> = ({
 
         {/* Section 2: Commute & Travel Habits */}
         <Card className="space-y-4">
-          <div className="flex items-center gap-2 text-slate-900 font-bold text-sm border-b border-slate-100 pb-2">
-            <Bike className="w-4 h-4 text-sky-600 shrink-0" />
+          <div className="flex items-center gap-2 text-bw-ink font-bold text-sm border-b border-bw-border/70 pb-2.5">
+            <Bike className="w-4 h-4 text-bw-accent shrink-0" />
             <h3>{t('profile.secCommute')}</h3>
           </div>
 

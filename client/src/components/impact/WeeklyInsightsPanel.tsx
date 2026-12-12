@@ -90,21 +90,21 @@ export const WeeklyInsightsPanel: React.FC<WeeklyInsightsPanelProps> = ({
   };
 
   return (
-    <Card className="space-y-4 border-slate-200/90">
+    <Card className="space-y-4 bw-tabular">
       {/* Header & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-bw-border/70 pb-3.5">
         <div className="flex items-start gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-200 text-sky-700 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-bw-accent-soft border border-teal-200 text-bw-accent flex items-center justify-center shrink-0">
             <CalendarDays className="w-4 h-4" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-sm font-bold text-slate-900 break-words">{t('weekly.title')}</h3>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+              <h3 className="text-sm font-bold text-bw-ink break-words">{t('weekly.title')}</h3>
+              <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-bw-muted text-bw-secondary border border-bw-border">
                 {t('weekly.retentionBadge', { days: WEEKLY_HISTORY_RETENTION_DAYS })}
               </span>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5 break-words">
+            <p className="text-xs text-bw-subtle mt-0.5 break-words">
               Aggregates locally saved Open-Meteo model snapshots and recorded precautions ({currentWeek.startDateKey} to{' '}
               {currentWeek.endDateKey})
             </p>
@@ -115,9 +115,9 @@ export const WeeklyInsightsPanel: React.FC<WeeklyInsightsPanelProps> = ({
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-xs shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-bw-surface border border-bw-border text-bw-ink hover:bg-bw-muted font-semibold text-xs shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bw-accent"
           >
-            <Download className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+            <Download className="w-3.5 h-3.5 text-bw-accent shrink-0" />
             <span>{t('weekly.exportCsv')}</span>
           </button>
 
@@ -282,27 +282,27 @@ export const WeeklyInsightsPanel: React.FC<WeeklyInsightsPanelProps> = ({
 
       {/* Week-over-Week Comparison & Deterministic Improvement Suggestions */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 space-y-2">
-          <div className="flex items-center gap-1.5 font-bold text-slate-800">
-            <TrendingUp className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+        <div className="p-3.5 rounded-2xl bg-bw-muted border border-bw-border space-y-2">
+          <div className="flex items-center gap-1.5 font-bold text-bw-ink">
+            <TrendingUp className="w-3.5 h-3.5 text-bw-accent shrink-0" />
             <span>{t('weekly.wowTitle')}</span>
           </div>
-          <p className="text-slate-700 leading-relaxed">{insights.pollutionComparison.summary}</p>
-          <p className="text-slate-600 leading-relaxed">{insights.precautionComparison.summary}</p>
+          <p className="text-bw-secondary leading-relaxed">{insights.pollutionComparison.summary}</p>
+          <p className="text-bw-secondary leading-relaxed">{insights.precautionComparison.summary}</p>
           {currentWeek.peakObservationDay && currentWeek.lowestObservationDay && (
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-bw-subtle">
               Recorded range this week: highest {currentWeek.peakObservationDay.meanPm25} µg/m³ ({currentWeek.peakObservationDay.dateKey}) • lowest{' '}
               {currentWeek.lowestObservationDay.meanPm25} µg/m³ ({currentWeek.lowestObservationDay.dateKey}).
             </p>
           )}
         </div>
 
-        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 space-y-2">
-          <div className="flex items-center gap-1.5 font-bold text-slate-800">
+        <div className="p-3.5 rounded-2xl bg-bw-muted border border-bw-border space-y-2">
+          <div className="flex items-center gap-1.5 font-bold text-bw-ink">
             <Lightbulb className="w-3.5 h-3.5 text-amber-600 shrink-0" />
             <span>{t('weekly.tipsTitle')}</span>
           </div>
-          <ul className="list-disc list-inside space-y-1 text-slate-700 leading-relaxed">
+          <ul className="list-disc list-inside space-y-1 text-bw-secondary leading-relaxed">
             {insights.suggestions.map((tip, idx) => (
               <li key={idx}>{tip}</li>
             ))}
@@ -310,8 +310,8 @@ export const WeeklyInsightsPanel: React.FC<WeeklyInsightsPanelProps> = ({
         </div>
       </div>
 
-      <p className="text-[11px] text-slate-500 flex items-start gap-1.5 pt-1 border-t border-slate-100">
-        <Info className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+      <p className="text-[11px] text-bw-subtle flex items-start gap-1.5 pt-1 border-t border-bw-border/70">
+        <Info className="w-3.5 h-3.5 text-bw-subtle shrink-0 mt-0.5" />
         <span>{insights.disclaimer}</span>
       </p>
     </Card>

@@ -48,18 +48,18 @@ export const QuickRecommendations: React.FC<QuickRecommendationsProps> = ({ data
           <Card key={idx} className="flex flex-col justify-between hover:shadow-md transition-shadow min-w-0">
             <div className="space-y-3 min-w-0">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div className="w-8 h-8 rounded-lg bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-700 shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-bw-accent-soft border border-teal-200/70 flex items-center justify-center text-bw-accent shrink-0">
                   <Icon className="w-4 h-4" />
                 </div>
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border break-words ${item.badgeColor}`}>
+                <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border break-words ${item.badgeColor}`}>
                   {item.badge}
                 </span>
               </div>
-              <h4 className="text-sm font-bold text-slate-900 break-words">{item.title}</h4>
-              <p className="text-xs text-slate-600 leading-relaxed break-words">{item.rec}</p>
+              <h4 className="text-sm font-bold text-bw-ink break-words">{item.title}</h4>
+              <p className="text-xs text-bw-secondary leading-relaxed break-words">{item.rec}</p>
             </div>
 
-            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-1.5 text-[11px] font-medium text-teal-700">
+            <div className="mt-4 pt-3 border-t border-bw-border/70 flex items-center gap-1.5 text-[11px] font-medium text-bw-accent">
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
               <span className="break-words">{t('quick.evidenceFooter')}</span>
             </div>

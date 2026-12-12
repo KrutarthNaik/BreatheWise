@@ -288,24 +288,24 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality, o
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-bw-border pb-4">
         <div className="min-w-0">
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <BookOpen className="w-5 h-5 text-sky-600 shrink-0" />
+          <h2 className="text-xl font-bold text-bw-ink tracking-tight flex items-center gap-2">
+            <BookOpen className="w-5 h-5 text-bw-accent shrink-0" />
             <span className="break-words">{t('guide.title')}</span>
           </h2>
-          <p className="text-xs text-slate-500 mt-1 break-words">
+          <p className="text-xs text-bw-subtle mt-1 break-words">
             {t('guide.subtitle')}
           </p>
         </div>
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl shrink-0 self-start sm:self-auto">
-          <CheckCircle2 className="w-4 h-4 text-teal-600 shrink-0" />
+        <div className="flex items-center gap-2 text-xs font-semibold text-bw-accent-strong bg-bw-accent-soft border border-teal-200/80 px-3.5 py-1.5 rounded-full shrink-0 self-start sm:self-auto bw-tabular">
+          <CheckCircle2 className="w-4 h-4 text-bw-accent shrink-0" />
           <span>{t('guide.actionsApplied', { done: ackCount, total: guideCards.length })}</span>
         </div>
       </div>
 
       {/* CRITICAL SAFETY SECTION: The Plant Myth Buster */}
-      <Card className="border-2 border-rose-300 bg-gradient-to-r from-rose-50/70 via-amber-50/50 to-white">
+      <Card className="border-2 border-rose-300/90 bg-gradient-to-br from-rose-50/85 via-amber-50/35 to-white">
         <div className="flex flex-col sm:flex-row items-start gap-3.5 sm:gap-4">
           <div className="w-11 h-11 rounded-2xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-rose-600/20">
             <AlertOctagon className="w-6 h-6" />
@@ -355,8 +355,8 @@ export const IndoorGuide: React.FC<IndoorGuideProps> = ({ profile, airQuality, o
               key={card.id}
               className={`space-y-3 border-t-4 ${urgencyColors[card.urgency]} transition-opacity ${isAcked ? 'opacity-70' : ''} min-w-0`}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
-                <div className="flex items-center gap-2 text-slate-900 font-bold text-sm min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-bw-border/70 pb-2.5">
+                <div className="flex items-center gap-2 text-bw-ink font-bold text-sm min-w-0">
                   {card.icon}
                   <h3 className="break-words">{card.title}</h3>
                 </div>

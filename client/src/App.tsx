@@ -424,10 +424,10 @@ const AppContent: React.FC = () => {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col selection:bg-teal-100 selection:text-teal-900">
+    <div className="min-h-screen bg-bw-canvas flex flex-col selection:bg-bw-accent-soft selection:text-bw-accent-strong">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-sky-700 focus:text-white focus:font-bold focus:text-xs focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-bw-accent focus:text-white focus:font-bold focus:text-xs focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-white"
       >
         {t('app.skipToMain')}
       </a>
@@ -480,7 +480,7 @@ const AppContent: React.FC = () => {
         {activeTab === 'dashboard' && (
           <div className="space-y-6 animate-fadeIn">
             {/* Search Location Bar with Geolocation & Quick Presets */}
-            <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+            <div className="bg-bw-surface p-4 rounded-[20px] border border-bw-border shadow-bw-card">
               <SearchLocation
                 currentCity={profile.cityName}
                 onSelectLocation={handleLocationSelect}
@@ -533,11 +533,11 @@ const AppContent: React.FC = () => {
               <div
                 role="status"
                 aria-live="polite"
-                className="flex flex-col items-center justify-center gap-3 py-16 px-4 text-center text-sky-700 text-sm font-semibold bg-white rounded-2xl border border-slate-200/70 shadow-sm"
+                className="flex flex-col items-center justify-center gap-3 py-16 px-4 text-center text-bw-accent-strong text-sm font-semibold bg-bw-surface rounded-[20px] border border-bw-border shadow-bw-card"
               >
-                <Loader2 className="w-8 h-8 animate-spin text-sky-600" />
+                <Loader2 className="w-8 h-8 animate-spin text-bw-accent" />
                 <p>{t('app.loadingModels')}</p>
-                <span className="text-xs text-slate-400 font-normal">{t('app.loadingPollutants')}</span>
+                <span className="text-xs text-bw-subtle font-normal">{t('app.loadingPollutants')}</span>
               </div>
             )}
 
@@ -645,14 +645,14 @@ const AppContent: React.FC = () => {
       />
 
       {/* Clean Modern Footer */}
-      <footer className="bg-white border-t border-slate-200/80 py-6 text-xs text-slate-500">
+      <footer className="bg-bw-surface border-t border-bw-border py-6 text-xs text-bw-secondary">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center flex-wrap justify-center gap-2 text-center sm:text-left">
-            <span className="font-bold text-slate-800">BreatheWise</span>
+            <span className="font-bold text-bw-ink">BreatheWise</span>
             <span aria-hidden="true">•</span>
             <span>{t('app.footerTagline')}</span>
           </div>
-          <div className="flex items-center flex-wrap justify-center gap-4 text-[11px] text-slate-400 text-center sm:text-right">
+          <div className="flex items-center flex-wrap justify-center gap-4 text-[11px] text-bw-subtle text-center sm:text-right">
             <span>{t('app.footerPoweredBy')}</span>
             <span aria-hidden="true">•</span>
             <span>{t('app.footerOfflineCapable')}</span>

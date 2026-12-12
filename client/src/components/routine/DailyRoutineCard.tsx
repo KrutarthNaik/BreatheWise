@@ -205,15 +205,15 @@ export const DailyRoutineCard: React.FC<DailyRoutineCardProps> = ({
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-bw-border pb-4">
         <div className="min-w-0">
           <div className="flex items-center flex-wrap gap-2">
-            <h2 className="text-xl font-bold text-slate-900 tracking-tight break-words">{t('routine.title')}</h2>
-            <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-sky-100 text-sky-800 border border-sky-200">
+            <h2 className="text-xl font-bold text-bw-ink tracking-tight break-words">{t('routine.title')}</h2>
+            <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-bw-accent-soft text-bw-accent-strong border border-teal-200">
               {routine.severityLevel}
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-1 break-words">
+          <p className="text-xs text-bw-subtle mt-1 break-words">
             {t('routine.subtitle', { location: routine.location })}
           </p>
         </div>
@@ -223,30 +223,30 @@ export const DailyRoutineCard: React.FC<DailyRoutineCardProps> = ({
             type="button"
             onClick={onRefreshRoutine}
             disabled={isRefreshing}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm transition-all disabled:opacity-50 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-bw-surface border border-bw-border text-bw-ink hover:bg-bw-muted shadow-sm transition-all disabled:opacity-50 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bw-accent"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-sky-600 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-bw-accent ${isRefreshing ? 'animate-spin' : ''}`} />
             <span>{t('routine.regenerate')}</span>
           </button>
         )}
       </div>
 
       {/* Overall advisory */}
-      <div className="p-3.5 bg-sky-50/80 border border-sky-200/70 rounded-2xl text-xs text-sky-950 break-words">
-        <strong>{t('routine.todaysAdvisory', { date: routine.date })}</strong> {routine.overallAdvisory}
+      <div className="p-4 bg-bw-accent-soft/85 border border-teal-200/80 rounded-2xl text-xs text-bw-accent-strong break-words">
+        <strong className="text-bw-ink">{t('routine.todaysAdvisory', { date: routine.date })}</strong> {routine.overallAdvisory}
       </div>
 
       {/* Forecast-Driven Ventilation Decision Card */}
       {ventilationPlan && (
         <Card className={`space-y-3.5 ${ventilationStatusStyle[ventilationPlan.status].border}`}>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-bw-border/70 pb-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-bw-accent-soft border border-teal-200 text-bw-accent flex items-center justify-center shrink-0">
                 <Wind className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <h3 className="text-sm font-bold text-slate-900 break-words">{t('routine.ventTitle')}</h3>
-                <p className="text-[11px] text-slate-500 break-words">
+                <h3 className="text-sm font-bold text-bw-ink break-words">{t('routine.ventTitle')}</h3>
+                <p className="text-[11px] text-bw-subtle break-words">
                   {t('routine.ventSubtitle')}
                 </p>
               </div>
@@ -261,20 +261,20 @@ export const DailyRoutineCard: React.FC<DailyRoutineCardProps> = ({
                 {ventilationStatusStyle[ventilationPlan.status].label}
               </span>
               {ventilationPlan.isVulnerableHousehold && (
-                <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200">
+                <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-bw-accent-soft text-bw-accent-strong border border-teal-200">
                   {t('routine.stricterThresholds')}
                 </span>
               )}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200/70 rounded-xl p-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-bw-muted border border-bw-border rounded-xl p-3 text-xs bw-tabular">
             <div className="space-y-0.5 min-w-0">
-              <strong className="text-slate-900 block break-words">{ventilationPlan.headline}</strong>
-              <span className="text-[11px] text-slate-600 block break-words">{ventilationPlan.concentrationSummary}</span>
+              <strong className="text-bw-ink block break-words">{ventilationPlan.headline}</strong>
+              <span className="text-[11px] text-bw-secondary block break-words">{ventilationPlan.concentrationSummary}</span>
             </div>
             {ventilationPlan.windowLabel && (
-              <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-800 text-xs shrink-0">
+              <span className="px-2.5 py-1 rounded-lg bg-bw-surface border border-bw-border font-bold text-bw-ink text-xs shrink-0">
                 {ventilationPlan.windowLabel}
               </span>
             )}
